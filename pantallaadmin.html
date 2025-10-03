@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory bar</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #e0e7ff, #f5f7fa);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(90deg, #1e3a8a, #ff6b6b); /* Blue to red gradient */
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .header .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #ffd700; 
+        }
+
+        .logo img {
+      width: 180px; /* logo más grande */
+      height: auto;
+      margin-left: 40px; /* más corrido a la derecha */
+    }
+
+        .header .date-time {
+            font-size: 0.9rem;
+            color: #f7f2f2; /* Red for date-time */
+
+        }
+
+        .menu {
+            width: 220px;
+            background: linear-gradient(135deg, #1e3a8a, #2c2f3a); 
+            color: #e0e0e0;
+            height: 100vh;
+            padding: 60px 15px 20px;
+            position: fixed;
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: white;
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            transition: transform 0.1s ease;
+        }
+
+        .menu-toggle:hover {
+            transform: rotate(90deg);
+        }
+
+        .menu.collapsed {
+            transform: translateX(-220px);
+        }
+
+        .menu h2 {
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ffd700; 
+        }
+
+        .menu ul {
+            list-style: none;
+        }
+
+        .menu ul li {
+            padding: 12px 15px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background 0.2s ease, transform 0.1s ease;
+        }
+
+        .menu ul li:hover, .menu ul li.active {
+            background: #3b82f6;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .contenido {
+            margin-left: 220px;
+            padding: 80px 30px 20px;
+            flex-grow: 1;
+            transition: margin-left 0.3s ease;
+        }
+
+        .contenido.collapsed {
+            margin-left: 0;
+        }
+
+        .section {
+            display: none;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #1e3a8a; /* Blue */
+        }
+
+        .controls {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .global-search {
+            padding: 8px;
+            width: 250px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .boton {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background 0.2s ease, transform 0.1s ease;
+        }
+
+        .boton.agregar {
+            background: #4caf50;
+            color: white;
+        }
+
+        .boton.agregar:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        .boton.guardar {
+            background: #ffd700; /* Yellow */
+            color: #1e3a8a;
+        }
+
+        .boton.guardar:hover {
+            background: #e6c200;
+            transform: scale(1.05);
+        }
+
+        .boton.eliminar {
+            background: #ff6b6b; /* Red */
+            color: white;
+        }
+
+        .boton.eliminar:hover {
+            background: #f56565;
+            transform: scale(1.05);
+        }
+
+        .boton.editar {
+            background: #3b82f6; /* Blue */
+            color: white;
+        }
+
+        .boton.editar:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+
+        .search-bar {
+            padding: 8px;
+            width: 200px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: #3b82f6; /* Blue */
+            color: white;
+            font-weight: 500;
+        }
+
+        td {
+            border-bottom: 1px solid #eee;
+        }
+
+        .low-stock {
+            background: #ff6b6b; /* Red for low stock */
+            color: white;
+        }
+
+        .error, .success {
+            font-size: 0.9rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error {
+         color: red;
+         font-weight: bold;
+         margin-top: 10px;
+        }
+         .success {
+         color: green;
+         font-weight: bold;
+         margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            .menu {
+                transform: translateX(-220px);
+            }
+            .menu.active {
+                transform: translateX(0);
+            }
+            .contenido {
+                margin-left: 0;
+                padding: 60px 15px 20px;
+            }
+            .contenido.collapsed {
+                margin-left: 0;
+            }
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .boton, .search-bar, .global-search {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+     
+    <div class="header">
+        <img src="LOGOTIPO.png" alt="Logo" style="height: 40px;">
+        <div class="date-time" id="dateTimeDisplay">07:18 PM -05, May 29, 2025</div>
+    </div>
+    <div class="menu-toggle" onclick="toggleMenu()">☰</div>
+    <div class="menu" id="menu">
+        <h2>Menú</h2>
+      <ul>
+    
+            <li class="active" onclick="showSection('productos')">📦Productos</li>
+            <li onclick="showSection('ventas')">🛒Ventas</li>
+            <li onclick="showSection('usuarios')">👤Usuarios</li>
+            <li onclick="showSection('proveedores')">🚚Proveedores</li>
+            <li onclick="showSection('reportes')">📊Reportes</li>
+            <li onclick="showSection('inventario')">🗃️Inventario</li>
+        </ul>
+    </div>
+
+    <div class="contenido active" id="contenido">
+        <div class="controls">
+         <input type="text" class="global-search" id="globalSearch" placeholder="Búsqueda global..." oninput="globalFilter()">
+
+        </div>
+
+        <!-- seccion de productos -->
+        <div class="section active" id="productos">
+            <h1>Gestión de Productos</h1>
+             <div class="controls">
+            <input type="text" class="search-bar" id="searchProductos" placeholder="Buscar..." oninput="filterTable('productos')">
+            <button class="boton agregar" onclick="agregarProducto()">Agregar Producto</button>
+            <button class="boton guardar" onclick="guardarDatos(productos)">Guardar Productos</button>
+            </div>
+            <div class="error" id="errorProductos"></div>
+            <div class="success" id="successProductos"></div>
+            <table id="tablaProductos">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Código</th>
+                        <th>Precio</th>
+                        <th>Cantidad</th>
+                        <th>Fecha de Vencimiento</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filas de productos se agregarán aquí -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- seccion de ventas -->
+        <div class="section" id="ventas">
+            <h1>Gestión de Ventas</h1>
+            <div class="controls">
+            <input type="text" class="search-bar" id="searchVentas" placeholder="Buscar..." oninput="filterTable('ventas')">
+            <button class="boton agregar" onclick="agregarVenta()">Agregar Venta</button>
+            <button class="boton guardar" onclick="guardarDatos(ventas)">Guardar Ventas</button>
+            </div>
+            <div class="error" id="errorVentas"></div>
+            <div class="success" id="successVentas"></div>
+            <table id="tablaVentas">
+                <thead>
+                    <tr>
+                        <th>Producto</th><th>Cantidad</th><th>Precio Total</th><th>Fecha</th>
+                        
+                        
+                        
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filas de ventas se agregarán aquí -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Seccion de usuarios-->
+        <div class="section" id="usuarios">
+            <h1>Gestión de Usuarios</h1>
+            <div class="controls">
+             <input type="text" class="search-bar" id="searchUsuarios" placeholder="Buscar..." oninput="filterTable('usuarios')">
+            <button class="boton agregar" onclick="agregarUsuario()">Agregar Usuario</button>
+            <button class="boton guardar" onclick="guardarDatos(usuarios)">Guardar Usuarios</button>
+            </div>
+            <div class="error" id="errorUsuarios"></div>
+            <div class="success" id="successUsuarios"></div>
+            <table id="tablaUsuarios">
+                <thead>
+                    <tr>
+                        <th>Nombre</th> <th>Correo</th><th>Rol</th><th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filas de usuarios se agregarán aquí -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Seccion de proveedores -->
+        <div class="section" id="proveedores">
+            <h1>Gestión de Proveedores</h1>
+            <div class="controls">
+            <input type="text" class="search-bar" id="searchProveedores" placeholder="Buscar..." oninput="filterTable('proveedores')">
+            <button class="boton agregar" onclick="agregarProveedor()">Agregar Proveedor</button>
+            <button class="boton guardar" onclick="guardarDatos(proveedores)">Guardar Proveedores</button>
+            </div>
+            <div class="error" id="errorProveedores"></div>
+            <div class="success" id="successProveedores"></div>
+            <table id="tablaProveedores">
+                <thead>
+                    <tr>
+                        <th>Nombre</th><th>Contacto</th><th>Producto Principal</th> <th>Acciones</th> 
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filas de proveedores se agregarán aquí -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Seccion Reportes-->
+        <div class="section" id="reportes">
+            <h1>Generación de Reportes</h1>
+            <div class="controls">
+            <input type="text" class="search-bar" id="searchReportes" placeholder="Buscar..." oninput="filterTable('reportes')">
+            <button class="boton guardar" onclick="generarReporte()">Generar Reporte</button>
+            <button class="boton guardar" onclick ="exportData('pdf')">Descargar Reporte PDF</button>
+            </div>
+            <div id="reporteResultado">
+                <p>Seleccione una sección para generar un reporte basado en los datos guardados.</p>
+            </div>
+        </div>
+
+        <!-- Seccion Inventario -->
+        <div class="section" id='inventario'>
+            <h1>Gestión de Inventario</h1>
+            <div class="controls">
+                <input type="text" class="search-bar" id="searchInventario" placeholder="Buscar..." oninput="filterTable('inventario')">
+                <button class="boton agregar" onclick="actualizarInventario()">Actualizar</button>
+                <button class="boton guardar" onclick="guardarDatos('inventario')">Guardar</button>
+            </div>
+            <div class="error" id="errorInventario"></div>
+            <div class="success" id="successInventario"></div>
+            <table id="tablaInventario">
+                <thead><tr><th>Producto</th>
+                    <th>Cantidad disponible</th>
+                    <th>Valor Total</th>
+                    <th>Acciones</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let productos = JSON.parse(localStorage.getItem('productos')) || [];
+        let ventas = JSON.parse(localStorage.getItem('ventas')) || [];
+        let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+        let proveedores = JSON.parse(localStorage.getItem('proveedores')) || [];
+        let inventario = JSON.parse(localStorage.getItem('inventario')) || [];
+
+         // Obtiene el elemento donde se mostrará la fecha y hora
+        const dateTimeDisplay = document.getElementById('dateTimeDisplay');
+        const menu = document.getElementById('menu');
+        const contenido = document.getElementById('contenido');
+
+
+// Función que actualiza la fecha y hora en formato español
+function updateDateTime() {
+    // Crea un nuevo objeto con la fecha y hora actual 
+    const now = new Date();
+
+    // Formatea la fecha y hora usando configuración regional en español (es-ES)
+    dateTimeDisplay.textContent = now.toLocaleString('es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,                 // Muestra AM/PM
+        month: 'long',                // Nombre completo del mes
+        day: 'numeric',               // Día del mes
+        year: 'numeric'               // Año con 4 dígitos
+    });
+}
+// Llama a la función cada segundo para mantener la hora actualizada en tiempo real
+setInterval(updateDateTime, 1000);
+updateDateTime();
+   
+function toggleMenu() {
+            menu.classList.toggle('active');
+            contenido.classList.toggle('collapsed');
+        }
+
+
+  // Función que muestra la sección seleccionada y actualiza el menú y la tabla
+function showSection(sectionId) {
+  const sections = document.getElementsByClassName('section');
+  const menuItems = document.getElementsByTagName('li');
+
+  for (let section of sections) section.classList.remove('active');
+  for (let item of menuItems) item.classList.remove('active');
+
+  document.getElementById(sectionId)?.classList.add('active');
+
+  // Evita error si no existe el <li> con ese onclick literal
+  const menuItem = document.querySelector(`li[onclick="showSection('${sectionId}')"]`);
+  if (menuItem) menuItem.classList.add('active');
+
+  updateTable(sectionId);
+}
+
+
+        // Validar entrada
+        function validateInput(input, type) {
+    if (type === 'number') {
+        // Reemplaza todo lo que no sea número, punto o coma
+        input.value = input.value.replace(/[^0-9.,]/g, '');
+        // Si hay coma, reemplázala por punto (opcional, para consistencia)
+        input.value = input.value.replace(',', '.');
+    } else if (type === 'text') {
+        input.value = input.value.replace(/[^a-zA-Z0-9\s]/g, '');
+    }
+}
+            
+        // Filtrar tablas
+        function updateTable(section) {
+            const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
+            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
+            tbody.innerHTML = '';
+            let data = window[section];
+            data.forEach(item => {
+                const row = tbody.insertRow();
+                let cells = '';
+                switch (section) {
+                    case 'productos':
+                        cells = `
+                            <td>${item.nombre}</td>
+                            <td>${item.codigo}</td>
+                            <td>$${item.precio}</td>
+                            <td>${item.cantidad}</td>
+                            <td>${item.fechaVencimiento}</td>
+                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
+                        `;
+                        break;
+                    case 'ventas':
+                        cells = `
+                            <td>${item.producto}</td>
+                            <td>${item.cantidad}</td>
+                            <td>$${item.total}</td>
+                            <td>${item.fecha}</td>
+                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
+                        `;
+                        break;
+                    case 'usuarios':
+                        cells = `
+                            <td>${item.nombre}</td>
+                            <td>${item.correo}</td>
+                            <td>${item.rol}</td>
+                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
+                        `;
+                        break;
+                    case 'proveedores':
+                        cells = `
+                            <td>${item.nombre}</td>
+                            <td>${item.contacto}</td>
+                            <td>${item.producto}</td>
+                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
+                        `;
+                        break;
+                    case 'inventario':
+                    cells = `
+                     <td>${item.producto}</td>
+                     <td>${item.cantidad}</td>
+                     <td>$${item.valor}</td>
+                      <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
+  `;
+  break;
+
+                }
+                row.innerHTML = cells;
+            });
+        }
+
+        function agregarProducto() {
+            let tabla = document.getElementById('tablaProductos').getElementsByTagName('tbody')[0];
+            let nuevaFila = tabla.insertRow();
+            nuevaFila.innerHTML = `
+                <td><input type="text" placeholder="Nombre"></td>
+                <td><input type="text" placeholder="Código"></td>
+                <td><input type="number" placeholder="Precio" min="0" step="0.01"></td>
+                <td><input type="number" placeholder="Cantidad" min="1"></td>
+                <td><input type="date"></td>
+                <td><button class="boton eliminar" onclick="eliminarFila(this, 'productos')">Eliminar</button></td>
+            `;
+        }
+
+        function agregarVenta() {
+            let tabla = document.getElementById('tablaVentas').getElementsByTagName('tbody')[0];
+            let nuevaFila = tabla.insertRow();
+            nuevaFila.innerHTML = `
+                <td><input type="text" placeholder="Producto"></td>
+                <td><input type="number" placeholder="Cantidad" min="1"></td>
+                <td><input type="number" placeholder="Total" min="0" step="0.01"></td>
+                <td><input type="date"></td>
+                <td><button class="boton eliminar" onclick="eliminarFila(this, 'ventas')">Eliminar</button></td>
+            `;
+        }
+
+        function agregarUsuario() {
+            let tabla = document.getElementById('tablaUsuarios').getElementsByTagName('tbody')[0];
+            let nuevaFila = tabla.insertRow();
+            nuevaFila.innerHTML = `
+                <td><input type="text" placeholder="Nombre"></td>
+                <td><input type="email" placeholder="Correo"></td>
+                <td><input type="text" placeholder="Rol"></td>
+                <td><button class="boton eliminar" onclick="eliminarFila(this, 'usuarios')">Eliminar</button></td>
+            `;
+        }
+
+        function agregarProveedor() {
+            let tabla = document.getElementById('tablaProveedores').getElementsByTagName('tbody')[0];
+            let nuevaFila = tabla.insertRow();
+            nuevaFila.innerHTML = `
+                <td><input type="text" placeholder="Nombre"></td>
+                <td><input type="text" placeholder="Contacto"></td>
+                <td><input type="text" placeholder="Producto Principal"></td>
+                <td><button class="boton eliminar" onclick="eliminarFila(this, 'proveedores')">Eliminar</button></td>
+            `;
+        }
+
+        function actualizarInventario() {
+            let tabla = document.getElementById('tablaInventario').getElementsByTagName('tbody')[0];
+            let nuevaFila = tabla.insertRow();
+            nuevaFila.innerHTML = `
+                <td><input type="text" placeholder="Producto"></td>
+                <td><input type="number" placeholder="Cantidad" min="0"></td>
+                <td><input type="number" placeholder="Valor" min="0" step="0.01"></td>
+                <td><button class="boton eliminar" onclick="eliminarFila(this, 'inventario')">Eliminar</button></td>
+            `;
+        }
+        
+
+        function guardarDatos(section) {
+            let tabla = document.getElementById(`tabla${section.charAt(0).toUpperCase() + section.slice(1)}`).getElementsByTagName('tbody')[0];
+            let filas = tabla.getElementsByTagName("tr");
+            let data = [];
+
+            for (let i = 0; i < filas.length; i++) {
+                let celdas = filas[i].getElementsByTagName("td");
+                let item = {};
+                switch (section) {
+                    case 'productos':
+                        item = {
+                            nombre: celdas[0].querySelector("input").value,
+                            codigo: celdas[1].querySelector("input").value,
+                            precio: celdas[2].querySelector("input").value,
+                            cantidad: celdas[3].querySelector("input").value,
+                            fechaVencimiento: celdas[4].querySelector("input").value
+                        };
+                        break;
+                    case 'ventas':
+                        item = {
+                            producto: celdas[0].querySelector("input").value,
+                            cantidad: celdas[1].querySelector("input").value,
+                            total: celdas[2].querySelector("input").value,
+                            fecha: celdas[3].querySelector("input").value
+                        };
+                        break;
+                    case 'usuarios':
+                        item = {
+                            nombre: celdas[0].querySelector("input").value,
+                            correo: celdas[1].querySelector("input").value,
+                            rol: celdas[2].querySelector("input").value
+                        };
+                        break;
+                    case 'proveedores':
+                        item = {
+                            nombre: celdas[0].querySelector("input").value,
+                            contacto: celdas[1].querySelector("input").value,
+                            producto: celdas[2].querySelector("input").value
+                        };
+                        break;
+                    case 'inventario':
+                        item = {
+                            producto: celdas[0].querySelector("input").value,
+                            cantidad: celdas[1].querySelector("input").value,
+                            valor: celdas[2].querySelector("input").value
+                        };
+                        break;
+                }
+                data.push(item);
+            }
+
+            window[section] = data;
+            localStorage.setItem(section, JSON.stringify(data));
+            updateTable(section);
+            console.log(`${section.charAt(0).toUpperCase() + section.slice(1)} guardados:`, data);
+            alert(`${section.charAt(0).toUpperCase() + section.slice(1)} guardados en consola`);
+        }
+        function agregarItem(section, placeholders, required) {
+            const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
+            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
+            const row = tbody.insertRow();
+            let cells = '<td>';
+            for (let i = 0; i < placeholders.length; i++) {
+                if (section === 'inventario' && i === 0) {
+                    cells += `<select>${productos.map(p => `<option value="${p.nombre}">${p.nombre}</option>`).join('')}</select>`;
+                } else {
+                    cells += `<input type="${(section === 'productos' && i === 3) ? 'number' : (section === 'productos' && i === 4) ? 'date' : (i === 2 || i === placeholders.length - 1) ? 'number' : i === 3 ? 'date' : 'text'}" placeholder="${placeholders[i]}" ${required[i] ? 'required' : ''} oninput="validateInput(this, '${(section === 'productos' && i === 3) ? 'number' : (section === 'productos' && i === 4) ? 'text' : (i === 2 || i === placeholders.length - 1) ? 'number' : 'text'}')">`;
+                }
+                if (i < placeholders.length - 1) cells += '</td><td>';
+            }
+            cells += `</td><td><button class="boton guardar" onclick="saveNewItem('${section}', this)">Guardar</button></td>`;
+            row.innerHTML = cells;
+
+        }
+         function saveNewItem(section, button) {
+            const row = button.parentNode.parentNode;
+            const inputs = row.getElementsByTagName('input');
+            const selects = row.getElementsByTagName('select');
+            const error = document.getElementById(`error${section.charAt(0).toUpperCase() + section.slice(1)}`);
+            const success = document.getElementById(`success${section.charAt(0).toUpperCase() + section.slice(1)}`);
+            error.style.display = 'none';
+            success.style.display = 'none';
+
+            let item = {};
+            switch (section) {
+                case 'productos':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value || !inputs[4].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    if (productos.some(p => p.codigo === inputs[1].value)) {
+                        error.textContent = 'El código ya existe. Use un código único.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item = { nombre: inputs[0].value, codigo: inputs[1].value, precio: inputs[2].value, cantidad: inputs[3].value, fechaVencimiento: inputs[4].value };
+                    break;
+                case 'ventas':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item = { producto: inputs[0].value, cantidad: inputs[1].value, total: inputs[2].value, fecha: inputs[3].value };
+                    break;
+                case 'usuarios':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item = { nombre: inputs[0].value, correo: inputs[1].value, rol: inputs[2].value };
+                    break;
+                case 'proveedores':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item = { nombre: inputs[0].value, contacto: inputs[1].value, producto: inputs[2].value };
+                    break;
+                case 'inventario':
+                    if (!selects[0].value || !inputs[0].value) {
+                        error.textContent = 'Producto y cantidad son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    const product = productos.find(p => p.nombre === selects[0].value);
+                    const totalValue = product ? (parseInt(inputs[0].value) * parseFloat(product.precio)).toFixed(2) : inputs[1].value;
+                    item = { producto: selects[0].value, cantidad: inputs[0].value, valor: totalValue };
+                    break;
+            }
+            window[section].push(item);
+            guardarDatos(section);
+            success.textContent = 'Registro agregado exitosamente.';
+            success.style.display = 'block';
+            setTimeout(() => success.style.display = 'none', 3000);
+        }
+
+        function updateInventarioTotal(select) {
+            const row = select.parentNode.parentNode;
+            const inputs = row.getElementsByTagName('input');
+            const product = productos.find(p => p.nombre === select.value);
+            if (product && inputs[0].value) {
+                inputs[1].value = (parseInt(inputs[0].value) * parseFloat(product.precio)).toFixed(2);
+            }
+        }
+
+        function editItem(section, index) {
+            const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
+            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
+            const row = tbody.rows[index];
+            const item = window[section][index];
+            let cells = '<td>';
+            const placeholders = Object.keys(item);
+            if (section === 'inventario') {
+                cells += `<select>${productos.map(p => `<option value="${p.nombre}" ${p.nombre === item.producto ? 'selected' : ''}>${p.nombre}</option>`).join('')}</select>`;
+                cells += '</td><td>';
+                cells += `<input type="number" value="${item.cantidad}" oninput="validateInput(this, 'number')">`;
+                cells += '</td><td>';
+                cells += `<input type="number" value="${item.valor}" oninput="validateInput(this, 'number')">`;
+            } else {
+                for (let key of placeholders) {
+                    cells += `<input type="${(section === 'productos' && key === 'cantidad') ? 'number' : (section === 'productos' && key === 'fechaVencimiento') ? 'date' : (key === 'precio' || key === 'total' || key === 'valor') ? 'number' : key === 'fecha' ? 'date' : 'text'}" value="${item[key] || ''}" oninput="validateInput(this, '${(section === 'productos' && key === 'cantidad') ? 'number' : (section === 'productos' && key === 'fechaVencimiento') ? 'text' : (key === 'precio' || key === 'total' || key === 'valor') ? 'number' : 'text'}')">`;
+                    cells += '</td><td>';
+                }
+            }
+            cells += `</td><td><button class="boton guardar" onclick="saveEdit('${section}', ${index}, this)">Guardar</button></td>`;
+            row.innerHTML = cells;
+        }
+
+        function saveEdit(section, index, button) {
+            const row = button.parentNode.parentNode;
+            const inputs = row.getElementsByTagName('input');
+            const selects = row.getElementsByTagName('select');
+            const error = document.getElementById(`error${section.charAt(0).toUpperCase() + section.slice(1)}`);
+            const success = document.getElementById(`success${section.charAt(0).toUpperCase() + section.slice(1)}`);
+            error.style.display = 'none';
+            success.style.display = 'none';
+
+            let item = window[section][index];
+            switch (section) {
+                case 'productos':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value || !inputs[4].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    if (productos.some((p, idx) => p.codigo === inputs[1].value && idx !== index)) {
+                        error.textContent = 'El código ya existe. Use un código único.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item.nombre = inputs[0].value;
+                    item.codigo = inputs[1].value;
+                    item.precio = inputs[2].value;
+                    item.cantidad = inputs[3].value;
+                    item.fechaVencimiento = inputs[4].value;
+                    break;
+                case 'ventas':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item.producto = inputs[0].value;
+                    item.cantidad = inputs[1].value;
+                    item.total = inputs[2].value;
+                    item.fecha = inputs[3].value;
+                    break;
+                case 'usuarios':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item.nombre = inputs[0].value;
+                    item.correo = inputs[1].value;
+                    item.rol = inputs[2].value;
+                    break;
+                case 'proveedores':
+                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
+                        error.textContent = 'Todos los campos son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    item.nombre = inputs[0].value;
+                    item.contacto = inputs[1].value;
+                    item.producto = inputs[2].value;
+                    break;
+                case 'inventario':
+                    if (!selects[0].value || !inputs[0].value) {
+                        error.textContent = 'Producto y cantidad son obligatorios.';
+                        error.style.display = 'block';
+                        return;
+                    }
+                    const product = productos.find(p => p.nombre === selects[0].value);
+                    const totalValue = product ? (parseInt(inputs[0].value) * parseFloat(product.precio)).toFixed(2) : inputs[1].value;
+                    item.producto = selects[0].value;
+                    item.cantidad = inputs[0].value;
+                    item.valor = totalValue;
+                    break;
+            }
+            guardarDatos(section);
+            success.textContent = 'Registro actualizado exitosamente.';
+            success.style.display = 'block';
+            setTimeout(() => success.style.display = 'none', 3000);
+        }
+
+        function eliminarFila(section, index) {
+            if (confirm('¿Estás seguro de eliminar este registro?')) {
+                window[section].splice(index, 1);
+                guardarDatos(section);
+                const success = document.getElementById(`success${section.charAt(0).toUpperCase() + section.slice(1)}`);
+                success.textContent = 'Registro eliminado exitosamente.';
+                success.style.display = 'block';
+                setTimeout(() => success.style.display = 'none', 3000);
+            }
+        }
+
+        function guardarDatos(section) {
+            localStorage.setItem(section, JSON.stringify(window[section]));
+            updateTable(section);
+        }
+
+        function filterTable(section) {
+            const searchValue = document.getElementById(`search${section.charAt(0).toUpperCase() + section.slice(1)}`).value.toLowerCase();
+            const tbody = document.getElementById(`tabla${section.charAt(0).toUpperCase() + section.slice(1)}`).getElementsByTagName('tbody')[0];
+            tbody.innerHTML = '';
+            let data = window[section].filter(item => {
+                return Object.values(item).some(val => val.toString().toLowerCase().includes(searchValue));
+            });
+            data.forEach((item, index) => {
+                const row = tbody.insertRow();
+                row.innerHTML = getRowHtml(section, item, index);
+                if ((section === 'productos' || section === 'inventario') && parseInt(item.cantidad) < 10) {
+                    row.classList.add('low-stock');
+                }
+            });
+        }
+
+        function globalFilter() {
+            const searchValue = document.getElementById('globalSearch').value.toLowerCase();
+            ['productos', 'ventas', 'usuarios', 'proveedores', 'inventario'].forEach(section => {
+                const tbody = document.getElementById(`tabla${section.charAt(0).toUpperCase() + section.slice(1)}`).getElementsByTagName('tbody')[0];
+                tbody.innerHTML = '';
+                let data = window[section].filter(item => {
+                    return Object.values(item).some(val => val.toString().toLowerCase().includes(searchValue));
+                });
+                data.forEach((item, index) => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = getRowHtml(section, item, index);
+                    if ((section === 'productos' || section === 'inventario') && parseInt(item.cantidad) < 10) {
+                        row.classList.add('low-stock');
+                    }
+                });
+            });
+        }
+
+        function getRowHtml(section, item, index) {
+            let cells = '';
+            switch (section) {
+                case 'productos':
+                    cells = `
+                        <td>${item.nombre}</td>
+                        <td>${item.codigo}</td>
+                        <td>${item.precio ? '$' + item.precio : ''}</td>
+                        <td>${item.cantidad}</td>
+                        <td>${item.fechaVencimiento}</td>
+                        <td>
+                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
+                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
+                        </td>
+                    `;
+                    break;
+                case 'ventas':
+                    cells = `
+                        <td>${item.producto}</td>
+                        <td>${item.cantidad}</td>
+                        <td>${item.total ? '$' + item.total : ''}</td>
+                        <td>${item.fecha}</td>
+                        <td>
+                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
+                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
+                        </td>
+                    `;
+                    break;
+                case 'usuarios':
+                    cells = `
+                        <td>${item.nombre}</td>
+                        <td>${item.correo}</td>
+                        <td>${item.rol}</td>
+                        <td>
+                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
+                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
+                        </td>
+                    `;
+                    break;
+                case 'proveedores':
+                    cells = `
+                        <td>${item.nombre}</td>
+                        <td>${item.contacto}</td>
+                        <td>${item.producto}</td>
+                        <td>
+                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
+                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
+                        </td>
+                    `;
+                    break;
+                case 'inventario':
+                    cells = `
+                        <td>${item.producto}</td>
+                        <td>${item.cantidad}</td>
+                        <td>${item.valor ? '$' + item.valor : ''}</td>
+                        <td>
+                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
+                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
+                        </td>
+                    `;
+                    break;
+            }
+            return cells;
+        }
+
+
+    </script>
+    <script>
+    // Datos simulados del reporte
+    const datosReporte =[];
+    
+
+       
+    
+        function generarReporte() {
+            const lowStockProductos = productos.filter(p => parseInt(p.cantidad) < 10);
+            const lowStockInventario = inventario.filter(i => parseInt(i.cantidad) < 10);
+            const totalSalesRevenue = ventas.reduce((sum, v) => sum + parseFloat(v.total || 0), 0).toFixed(2);
+            document.getElementById('reporteResultado').innerHTML = `
+                <h3>Reporte General (${new Date().toLocaleString()})</h3>
+                <ul>
+                    <li>Productos: ${productos.length} registros</li>
+                    <li>Ventas: ${ventas.length} registros (Total ingresos: $${totalSalesRevenue})</li>
+                    <li>Usuarios: ${usuarios.length} registros</li>
+                    <li>Proveedores: ${proveedores.length} registros</li>
+                    <li>Inventario: ${inventario.length} registros</li>
+                </ul>
+                <h4>Productos con Bajo Stock:</h4>
+                <ul>
+                    ${lowStockProductos.length ? lowStockProductos.map(p => `<li>${p.nombre}: ${p.cantidad} unidades</li>`).join('') : '<li>Ninguno</li>'}
+                </ul>
+                <h4>Inventario con Bajo Stock:</h4>
+                <ul>
+                    ${lowStockInventario.length ? lowStockInventario.map(i => `<li>${i.producto}: ${i.cantidad} unidades</li>`).join('') : '<li>Ninguno</li>'}
+                </ul>
+            `;
+        }
+
+function exportData(tipo) {
+  if (!Array.isArray(datosReporte) || !datosReporte.length) {
+    alert("No hay datos para exportar");
+    return;
+  }
+
+  if (tipo === 'json') {
+    const blob = new Blob([JSON.stringify(datosReporte, null, 2)], { type: "application/json" });
+    descargarArchivo(blob, "reporte.json");
+  } else if (tipo === 'csv') {
+    const encabezado = Object.keys(datosReporte[0]).join(",") + "\n";
+    const filas = datosReporte.map(obj => Object.values(obj).join(",")).join("\n");
+    const blob = new Blob([encabezado + filas], { type: "text/csv" });
+    descargarArchivo(blob, "reporte.csv");
+  } else if (tipo === 'pdf') {
+    exportarPDF();
+  } else {
+    alert("Formato de exportación no soportado");
+  }
+}
+
+function descargarArchivo(blob, nombreArchivo) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = nombreArchivo;
+  document.body.appendChild(link); // Para Firefox
+  link.click();
+  document.body.removeChild(link);
+}
+
+async function exportarPDF() {
+  const { jsPDF } = window.jspdf;  // Accede a jsPDF desde el objeto global
+
+  const doc = new jsPDF();
+
+  doc.setFontSize(14);
+  doc.text("Reporte de Productos", 10, 10);
+
+  let y = 20;
+  datosReporte.forEach((item, i) => {
+    if (y > 280) {
+      doc.addPage();
+      y = 20;
+    }
+    doc.text(`Producto: ${item.producto}, Cantidad: ${item.cantidad}, Precio: $${item.precio}`, 10, y);
+    y += 10;
+  });
+
+  doc.save("reporte.pdf");
+}
+
+
+
+
+        window.onload = () => {
+            updateTable('productos');
+            updateTable('ventas');
+            updateTable('usuarios');
+            updateTable('proveedores');
+            updateTable('inventario');
+            showSection('productos');
+        };
+
+    </script>
+</body>
+</html>
