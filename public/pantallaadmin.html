@@ -6,304 +6,122 @@
     <title>Inventory bar</title>
 
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+* {
+  margin: 0; padding: 0; box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
 
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: linear-gradient(135deg, #e0e7ff, #f5f7fa);
-            color: #333;
-            min-height: 100vh;
-            display: flex;
-            transition: all 0.3s ease;
-        }
+body {
+  display: flex;
+  background: linear-gradient(135deg, #e0e7ff, #f5f7fa);
+  color: #333;
+}
 
-        .header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            background: linear-gradient(90deg, #1e3a8a, #ff6b6b); /* Blue to red gradient */
-            color: white;
-            padding: 10px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 1000;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
-        }
+/* 🔹 HEADER */
+.header {
+  position: fixed; top: 0; left: 0; width: 100%;
+  background: linear-gradient(90deg,  #ff6b6b, #1e3a8a);
+  color: #fff; display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 25px; box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  z-index: 1000;
+}
 
-        .header .logo {
-            font-size: 1.5rem;
-            font-weight: 600;
-            color: #ffd700; 
-        }
+.header .logo { font-weight: 700; color: #ffd700; font-size: 1.4rem; }
+.logo img { width: 160px; transition: transform .3s; }
+.logo img:hover { transform: scale(1.05); }
 
-        .logo img {
-      width: 180px; /* logo más grande */
-      height: auto;
-      margin-left: 40px; /* más corrido a la derecha */
-    }
+/* 🔹 MENÚ LATERAL */
+.menu {
+  width: 220px; background: linear-gradient(135deg, #1e3a8a, #2c2f3a);
+  color: #e0e0e0; height: 100vh; padding: 80px 15px 20px;
+  position: fixed; overflow-y: auto;
+}
 
-        .header .date-time {
-            font-size: 0.9rem;
-            color: #f7f2f2; /* Red for date-time */
+.menu h2 {
+  text-align: center; color: #ffd700; text-transform: uppercase;
+  font-size: 1.1rem; margin-bottom: 25px;
+}
 
-        }
+.menu ul { list-style: none; }
+.menu ul li {
+  padding: 10px 15px; margin-bottom: 6px; border-radius: 8px;
+  cursor: pointer; transition: all .2s ease;
+}
+.menu ul li:hover, .menu ul li.active {
+  background: #3b82f6; color: white; transform: translateX(5px);
+}
 
-        .menu {
-            width: 220px;
-            background: linear-gradient(135deg, #1e3a8a, #2c2f3a); 
-            color: #e0e0e0;
-            height: 100vh;
-            padding: 60px 15px 20px;
-            position: fixed;
-            transition: transform 0.3s ease;
-            z-index: 10;
-        }
+/* 🔹 CONTENIDO */
+.contenido {
+  margin-left: 220px; padding: 90px 40px 30px; flex-grow: 1;
+}
+.section {
+  display: none; background: #fff; padding: 25px;
+  border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  margin-bottom: 30px;
+}
+.section.active { display: block; animation: fade .4s ease; }
+@keyframes fade { from {opacity:0; transform:translateY(15px);} to {opacity:1; transform:translateY(0);} }
 
-        .menu-toggle {
-            display: none;
-            font-size: 1.5rem;
-            cursor: pointer;
-            color: white;
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            transition: transform 0.1s ease;
-        }
+h1 { color: #1e3a8a; margin-bottom: 15px; }
 
-        .menu-toggle:hover {
-            transform: rotate(90deg);
-        }
+/* 🔹 CONTROLES Y BOTONES */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
 
-        .menu.collapsed {
-            transform: translateX(-220px);
-        }
+.search-bar {
+  padding: 9px 12px; border: 1px solid #ccc; border-radius: 6px;
+}
+.search-bar:focus { border-color: #3b82f6; outline: none; }
 
-        .menu h2 {
-            font-size: 1.2rem;
-            text-align: center;
-            margin-bottom: 30px;
-            color: #ffd700; 
-        }
+.boton {
+  border: none; border-radius: 8px; cursor: pointer;
+  padding: 9px 18px; font-weight: 500; transition: .2s;
+}
+.boton:hover { transform: scale(1.05); filter: brightness(1.05); }
 
-        .menu ul {
-            list-style: none;
-        }
+.boton.agregar { background: #4caf50; color: #fff; }
+.boton.guardar { background: #ffd700; color: #1e3a8a; }
+.boton.eliminar { background: #ff6b6b; color: #fff; }
+.boton.editar { background: #3b82f6; color: #fff; }
 
-        .menu ul li {
-            padding: 12px 15px;
-            cursor: pointer;
-            font-size: 0.95rem;
-            border-radius: 6px;
-            margin-bottom: 5px;
-            transition: background 0.2s ease, transform 0.1s ease;
-        }
+/* 🔹 TABLA */
+table {
+  width: 100%; border-collapse: collapse; background: #fff;
+  border-radius: 8px; overflow: hidden;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+}
+th, td { padding: 12px 14px; font-size: 0.9rem; }
+th { background: #3b82f6; color: #fff; text-transform: uppercase; }
+td { border-bottom: 1px solid #eee; }
+tr:hover td { background: #f9fafc; }
 
-        .menu ul li:hover, .menu ul li.active {
-            background: #3b82f6;
-            color: white;
-            transform: translateX(5px);
-        }
+/* 🔹 MENSAJES */
+.error, .success {
+  font-weight: 600; margin-top: 10px; padding: 8px 10px;
+  border-radius: 6px; display: none;
+}
+.error { background: #ffe6e6; color: #a80000; }
+.success { background: #e6ffe6; color: #006400; }
 
-        .contenido {
-            margin-left: 220px;
-            padding: 80px 30px 20px;
-            flex-grow: 1;
-            transition: margin-left 0.3s ease;
-        }
-
-        .contenido.collapsed {
-            margin-left: 0;
-        }
-
-        .section {
-            display: none;
-            background: #fff;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-            animation: slideIn 0.3s ease;
-        }
-
-        .section.active {
-            display: block;
-        }
-
-        @keyframes slideIn {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
-        h1 {
-            font-size: 1.8rem;
-            margin-bottom: 15px;
-            color: #1e3a8a; /* Blue */
-        }
-
-        .controls {
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .global-search {
-            padding: 8px;
-            width: 250px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            margin-right: 10px;
-            margin-bottom: 10px;
-        }
-
-        .boton {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            margin-right: 10px;
-            margin-bottom: 10px;
-            transition: background 0.2s ease, transform 0.1s ease;
-        }
-
-        .boton.agregar {
-            background: #4caf50;
-            color: white;
-        }
-
-        .boton.agregar:hover {
-            background: #45a049;
-            transform: scale(1.05);
-        }
-
-        .boton.guardar {
-            background: #ffd700; /* Yellow */
-            color: #1e3a8a;
-        }
-
-        .boton.guardar:hover {
-            background: #e6c200;
-            transform: scale(1.05);
-        }
-
-        .boton.eliminar {
-            background: #ff6b6b; /* Red */
-            color: white;
-        }
-
-        .boton.eliminar:hover {
-            background: #f56565;
-            transform: scale(1.05);
-        }
-
-        .boton.editar {
-            background: #3b82f6; /* Blue */
-            color: white;
-        }
-
-        .boton.editar:hover {
-            background: #2563eb;
-            transform: scale(1.05);
-        }
-
-        .search-bar {
-            padding: 8px;
-            width: 200px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            margin-right: 10px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background: #fff;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        th, td {
-            padding: 12px 15px;
-            text-align: left;
-            font-size: 0.9rem;
-        }
-
-        th {
-            background: #3b82f6; /* Blue */
-            color: white;
-            font-weight: 500;
-        }
-
-        td {
-            border-bottom: 1px solid #eee;
-        }
-
-        .low-stock {
-            background: #ff6b6b; /* Red for low stock */
-            color: white;
-        }
-
-        .error, .success {
-            font-size: 0.9rem;
-            margin-top: 5px;
-            display: none;
-        }
-
-        .error {
-         color: red;
-         font-weight: bold;
-         margin-top: 10px;
-        }
-         .success {
-         color: green;
-         font-weight: bold;
-         margin-top: 10px;
-        }
-
-        @media (max-width: 768px) {
-            .menu-toggle {
-                display: block;
-            }
-            .menu {
-                transform: translateX(-220px);
-            }
-            .menu.active {
-                transform: translateX(0);
-            }
-            .contenido {
-                margin-left: 0;
-                padding: 60px 15px 20px;
-            }
-            .contenido.collapsed {
-                margin-left: 0;
-            }
-            .controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .boton, .search-bar, .global-search {
-                width: 100%;
-                margin-bottom: 10px;
-            }
-        }
-    </style>
+/* 🔹 RESPONSIVE */
+@media (max-width: 768px) {
+  .menu { position: absolute; transform: translateX(-220px); transition: .3s; }
+  .menu.active { transform: translateX(0); }
+  .contenido { margin-left: 0; padding: 80px 20px; }
+  .controls { flex-direction: column; }
+  .search-bar, .boton { width: 100%; }
+}
+</style>
 </head>
 <body>
      
     <div class="header">
-        <img src="LOGOTIPO.png" alt="Logo" style="height: 40px;">
+        <img src="LOGOTIPO.png" alt="Logo" style="height: 50px;">
         <div class="date-time" id="dateTimeDisplay">07:18 PM -05, May 29, 2025</div>
     </div>
     <div class="menu-toggle" onclick="toggleMenu()">☰</div>
-    <div class="menu" id="menu"> <br> <br>
+    <div class="menu" id="menu">
+        <br>
         <h2>Menú</h2>
       <ul>
     
@@ -313,12 +131,15 @@
             <li onclick="showSection('proveedores')">🚚Proveedores</li>
             <li onclick="showSection('reportes')">📊Reportes</li>
             <li onclick="showSection('inventario')">🗃️Inventario</li>
+            <br>
+            <br>
+            <li id="cerrarSesion">🔒 Cerrar sesión</li>
         </ul>
     </div>
 
     <div class="contenido active" id="contenido">
         <div class="controls">
-         <input type="text" class="global-search" id="globalSearch" placeholder="Búsqueda global..." oninput="globalFilter()">
+            <h1 id="mensajeBienvenida"></h1>
 
         </div>
 
@@ -328,19 +149,14 @@
              <div class="controls">
             <input type="text" class="search-bar" id="searchProductos" placeholder="Buscar..." oninput="filterTable('productos')">
             <button class="boton agregar" onclick="agregarProducto()">Agregar Producto</button>
-            <button class="boton guardar" onclick="guardarDatos(productos)">Guardar Productos</button>
+            <button class="boton guardar" onclick="guardarDatos()">Guardar Productos</button>
             </div>
             <div class="error" id="errorProductos"></div>
             <div class="success" id="successProductos"></div>
             <table id="tablaProductos">
                 <thead>
                     <tr>
-                        <th>Nombre</th>
-                        <th>Código</th>
-                        <th>Precio</th>
-                        <th>Cantidad</th>
-                        <th>Fecha de Vencimiento</th>
-                        <th>Acciones</th>
+                        <th>Nombre</th><th>Código</th><th>Precio</th><th>Cantidad</th><th>Fecha de Vencimiento</th><th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -362,15 +178,10 @@
             <table id="tablaVentas">
                 <thead>
                     <tr>
-                        <th>Producto</th><th>Cantidad</th><th>Precio Total</th><th>Fecha</th>
-                        
-                        
-                        
-                        <th>Acciones</th>
+                     <th>Producto</th><th>Cantidad</th><th>Precio Total</th><th>Fecha</th><th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Filas de ventas se agregarán aquí -->
                 </tbody>
             </table>
         </div>
@@ -454,6 +265,31 @@
     </div>
 
     <script>
+        document.addEventListener('DOMContentLoaded', () => {
+  // ✅ Mostrar mensaje de bienvenida
+  const nombre = localStorage.getItem('nombreUsuario');
+  const rol = localStorage.getItem('rolUsuario');
+
+  if (!nombre) {
+    // Si no hay sesión, redirige al login
+    window.location.href = 'Index.html';
+    return;
+  }
+
+  // Mostrar el mensaje de bienvenida
+  const mensaje = document.getElementById('mensajeBienvenida');
+  if (mensaje) {
+    mensaje.innerHTML = `<span style="color:#1e3a8a;">Bienvenido(a),</span> <strong>${nombre}</strong>`;
+  }
+
+  // ✅ Funcionalidad de cerrar sesión
+  const cerrarSesion = document.getElementById('cerrarSesion');
+  if (cerrarSesion) {
+    cerrarSesion.addEventListener('click', () => {
+      localStorage.clear();
+      window.location.href = 'Index.html';
+    });
+  }});
         let productos = JSON.parse(localStorage.getItem('productos')) || [];
         let ventas = JSON.parse(localStorage.getItem('ventas')) || [];
         let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
@@ -639,64 +475,54 @@ function showSection(sectionId) {
         }
         
 
-        function guardarDatos(section) {
-            let tabla = document.getElementById(`tabla${section.charAt(0).toUpperCase() + section.slice(1)}`).getElementsByTagName('tbody')[0];
-            let filas = tabla.getElementsByTagName("tr");
-            let data = [];
+        async function guardarDatos() {
+  // Seleccionamos la tabla de productos
+  const tbody = document.querySelector('#tablaProductos tbody');
+  const filas = tbody.querySelectorAll('tr');
 
-            for (let i = 0; i < filas.length; i++) {
-                let celdas = filas[i].getElementsByTagName("td");
-                let item = {};
-                switch (section) {
-                    case 'productos':
-                        item = {
-                            nombre: celdas[0].querySelector("input").value,
-                            codigo: celdas[1].querySelector("input").value,
-                            precio: celdas[2].querySelector("input").value,
-                            cantidad: celdas[3].querySelector("input").value,
-                            fechaVencimiento: celdas[4].querySelector("input").value
-                        };
-                        break;
-                    case 'ventas':
-                        item = {
-                            producto: celdas[0].querySelector("input").value,
-                            cantidad: celdas[1].querySelector("input").value,
-                            total: celdas[2].querySelector("input").value,
-                            fecha: celdas[3].querySelector("input").value
-                        };
-                        break;
-                    case 'usuarios':
-                        item = {
-                            nombre: celdas[0].querySelector("input").value,
-                            correo: celdas[1].querySelector("input").value,
-                            rol: celdas[2].querySelector("input").value
-                        };
-                        break;
-                    case 'proveedores':
-                        item = {
-                            nombre: celdas[0].querySelector("input").value,
-                            contacto: celdas[1].querySelector("input").value,
-                            producto: celdas[2].querySelector("input").value
-                        };
-                        break;
-                    case 'inventario':
-                        item = {
-                            producto: celdas[0].querySelector("input").value,
-                            cantidad: celdas[1].querySelector("input").value,
-                            valor: celdas[2].querySelector("input").value
-                        };
-                        break;
-                }
-                data.push(item);
-            }
+  // Creamos un arreglo con los productos de la tabla
+  const productos = Array.from(filas).map(fila => {
+    const celdas = fila.querySelectorAll('td');
+    return {
+      nombre: celdas[0]?.innerText.trim() || '',
+      codigo: celdas[1]?.innerText.trim() || '',
+      precio: parseFloat(celdas[2]?.innerText.replace('$', '').trim()) || 0,
+      cantidad: parseInt(celdas[3]?.innerText.trim()) || 0,
+      fecha_vencimiento: celdas[4]?.innerText.trim() || null
+    };
+  });
 
-            window[section] = data;
-            localStorage.setItem(section, JSON.stringify(data));
-            updateTable(section);
-            console.log(`${section.charAt(0).toUpperCase() + section.slice(1)} guardados:`, data);
-            alert(`${section.charAt(0).toUpperCase() + section.slice(1)} guardados en consola`);
-        }
-        function agregarItem(section, placeholders, required) {
+  if (productos.length === 0) {
+    mostrarMensaje('errorProductos', '⚠️ No hay productos para guardar.');
+    return;
+  }
+
+  try {
+    for (const producto of productos) {
+      const res = await fetch('http://localhost:3000/api/productos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(producto)
+      });
+
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'Error al guardar producto');
+    }
+
+    mostrarMensaje('successProductos', '✅ Productos guardados correctamente.');
+  } catch (err) {
+    console.error('💥 Error al guardar:', err);
+    mostrarMensaje('errorProductos', '❌ Error al guardar los productos.');
+  }
+}
+
+function mostrarMensaje(id, mensaje) {
+  const el = document.getElementById(id);
+  el.textContent = mensaje;
+  setTimeout(() => (el.textContent = ''), 3000);
+}
+
+      function agregarItem(section, placeholders, required) {
             const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
             const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
             const row = tbody.insertRow();
@@ -900,10 +726,6 @@ function showSection(sectionId) {
             }
         }
 
-        function guardarDatos(section) {
-            localStorage.setItem(section, JSON.stringify(window[section]));
-            updateTable(section);
-        }
 
         function filterTable(section) {
             const searchValue = document.getElementById(`search${section.charAt(0).toUpperCase() + section.slice(1)}`).value.toLowerCase();
@@ -1099,6 +921,29 @@ async function exportarPDF() {
             updateTable('inventario');
             showSection('productos');
         };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const nombre = localStorage.getItem('nombreUsuario');
+    const rol = localStorage.getItem('rolUsuario');
+
+    if (!nombre) {
+      // Si no hay nombre guardado, redirigir al login
+      window.location.href = 'index.html';
+      return;
+    }
+
+    // Mostrar mensaje dependiendo del rol
+    let mensaje = '';
+    if (rol == 1) {
+      mensaje = `👋Bienvenido administrador ${nombre}`;
+    } else {
+      mensaje = `👋Bienvenido ${nombre}`;
+    }
+
+    document.getElementById('mensajeBienvenida').innerHTML = mensaje;
+  });
+</script>
+
 
     </script>
 </body>

@@ -157,7 +157,7 @@
 <body>
     <div class="header">
         <img src="LOGOTIPO.png" alt="Logo" style="height: 70px;">
-        <div class="date-time" id="dateTime">06:49 PM -05, May 29, 2025</div>
+         <div class="date-time" id="dateTimeDisplay">07:18 PM -05, May 29, 2025</div>
     </div>
 
     <div class="login-container active" id="loginContainer">
@@ -188,46 +188,116 @@
 
     
        <script>
+     const dateTimeDisplay = document.getElementById('dateTimeDisplay');
+        
+        function updateDateTime() {
+    // Crea un nuevo objeto con la fecha y hora actual 
+    const now = new Date();
+
+    // Formatea la fecha y hora usando configuración regional en español (es-ES)
+    dateTimeDisplay.textContent = now.toLocaleString('es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,                 // Muestra AM/PM
+        month: 'long',                // Nombre completo del mes
+        day: 'numeric',               // Día del mes
+        year: 'numeric'               // Año con 4 dígitos
+    });
+}
+// Llama a la función cada segundo para mantener la hora actualizada en tiempo real
+setInterval(updateDateTime, 1000);
+updateDateTime();
+
+
 async function login() {
-    const cedula = document.getElementById('cedula').value;
-    const password = document.getElementById('password').value;
-    const error = document.getElementById('loginError');
+  const cedula = document.getElementById('cedula').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const error = document.getElementById('loginError');
+  error.style.display = 'none';
+
+  if (!cedula || !password) {
+    error.textContent = 'Por favor ingrese cédula y contraseña.';
+    error.style.display = 'block';
+    return;
+  }
+
+  try {
+    const response = await fetch('http://localhost:3000/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cedula, password })
+    });
+
+    const data = await response.json();
+    console.log("🔍 Respuesta del servidor:", data);
+
+    if (data.success) {
+      // Guardamos datos para mostrar "Bienvenido"
+      localStorage.setItem('nombreUsuario', data.nombre);
+      localStorage.setItem('rolUsuario', data.rol);
+
+      // Redirigir a la pantalla correspondiente
+      window.location.href = data.redireccion;
+    } else {
+      error.textContent = data.mensaje || 'Credenciales incorrectas';
+      error.style.display = 'block';
+    }
+
+  } catch (err) {
+    console.error('⚠️ Error en conexión:', err);
+    error.textContent = 'Error al conectar con el servidor.';
+    error.style.display = 'block';
+  }
+}
+
+
+function showReset() {
+  document.getElementById('loginContainer').classList.remove('active');
+  document.getElementById('resetContainer').classList.add('active');
+}
+
+function showLogin() {
+  document.getElementById('resetContainer').classList.remove('active');
+  document.getElementById('loginContainer').classList.add('active');
+}
+async function resetPassword() {
+    const cedula = document.getElementById('resetCedula').value;
+    const error = document.getElementById('resetError');
+
     error.style.display = 'none';
 
-    try {
-       const response = await fetch('http://localhost:3000/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({ cedula, password })
-});
+    if (!cedula) {
+        error.textContent = 'Por favor ingrese su cédula.';
+        error.style.display = 'block';
+        return;
+    }
 
-      
+    try {
+        const response = await fetch('http://localhost:3000/api/reset-solicitud', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cedula })
+        });
 
         const data = await response.json();
 
         if (data.success) {
-            localStorage.setItem('isLoggedIn', 'true');
-            localStorage.setItem('rol', data.rol);
-
-            if (data.rol === 'admin') {
-                window.location.href = 'pantallaadmin.html';
-            } else {
-                window.location.href = 'pantallaempleado.html';
-            }
+            error.style.color = 'green';
+            error.textContent = 'Solicitud enviada. El administrador ha sido notificado.';
+            error.style.display = 'block';
         } else {
-            error.textContent = data.mensaje;
+            error.style.color = 'red';
+            error.textContent = data.message || 'No se encontró la cédula.';
             error.style.display = 'block';
         }
     } catch (err) {
+        error.style.color = 'red';
         error.textContent = 'Error al conectar con el servidor.';
         error.style.display = 'block';
     }
 }
 
-</script>
-
-    
+ 
     </script>
 </body>
 </html>
