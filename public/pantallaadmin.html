@@ -1,950 +1,2292 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventory bar</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Inventory bar</title>
 
-    <style>
-* {
-  margin: 0; padding: 0; box-sizing: border-box;
-  font-family: 'Inter', sans-serif;
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+    body{background:linear-gradient(135deg,#e0e7ff,#f5f7fa);color:#333;min-height:100vh;display:flex;transition:.3s ease}
+
+    /* Header */
+    .header{position:fixed;top:0;left:0;width:100%;background:linear-gradient(90deg,#ff6b6b,#1e3a8a);color:#fff;
+      padding:10px 20px;display:flex;justify-content:space-between;align-items:center;z-index:1000;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+    .date-time{font-size:0.9rem;color:#f7f2f2}
+    .date-time {margin-left: auto;text-align: right;}
+    .header .actions{display:flex;gap:10px;align-items:center}
+    .bienvenida{font-weight:600}
+
+    /* Menú lateral */
+    .menu{width:220px;background:linear-gradient(135deg,#1e3a8a,#2c2f3a);color:#e0e0e0;height:100vh;padding:70px 15px 20px;
+      position:fixed;overflow-y:auto;z-index:10;transition:transform .3s ease}
+    .menu h2{font-size:1.1rem;text-align:center;margin-bottom:20px;color:#ffd700;text-transform:uppercase}
+    .menu ul{list-style:none}
+    .menu ul li{padding:10px 15px;margin-bottom:6px;border-radius:8px;cursor:pointer;transition:all .2s ease}
+    .menu ul li:hover,.menu ul li.active{background:#3b82f6;color:#fff;transform:translateX(5px)}
+
+    /* Contenido */
+    .contenido{margin-left:220px;padding:90px 30px 25px;flex-grow:1;transition:margin-left .3s ease}
+    .section{display:none;background:#fff;padding:22px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:22px}
+    .section.active{display:block;animation:fade .3s ease}
+    @keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    h1{color:#1e3a8a;margin-bottom:14px}
+    .controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+
+    .global-search,.search-bar{padding:9px 12px;border:1px solid #ddd;border-radius:6px}
+    .global-search{width:260px}
+    .search-bar{width:200px}
+    .boton{padding:9px 16px;border:none;border-radius:8px;cursor:pointer;font-size:.92rem;font-weight:500;
+      transition:transform .15s ease,filter .15s ease}
+    .boton:hover{transform:scale(1.03);filter:brightness(1.02)}
+    .boton.agregar{background:#4caf50;color:#fff}
+    .boton.guardar{background:#ffd700;color:#1e3a8a}
+    .boton.eliminar{background:#ff6b6b;color:#fff}
+    .boton.editar{background:#3b82f6;color:#fff}
+
+    table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+    th,td{padding:12px 14px;font-size:.92rem}
+    th{background:#3b82f6;color:#fff;text-transform:uppercase}
+    td{border-bottom:1px solid #eee}
+    tr.low-stock td{background:#fff5f5}
+
+    /* Badge de lote */
+    .badge-lote{
+      display:inline-block;
+      background:#eef2ff;
+      color:#1e3a8a;
+      border:1px solid #c7d2fe;
+      border-radius:6px;
+      padding:2px 8px;
+      font-size:0.78rem;
+      font-weight:600;
+      letter-spacing:0.4px;
+    }
+    .badge-lote.activo{background:#dcfce7;color:#166534;border-color:#bbf7d0;}
+    .badge-lote.proximo{background:#fef9c3;color:#713f12;border-color:#fde68a;}
+    .badge-lote.vencido{background:#fee2e2;color:#991b1b;border-color:#fecaca;}
+
+    .error,.success{font-weight:600;margin-top:8px;padding:8px 10px;border-radius:6px;display:none}
+    .error{background:#ffe6e6;color:#a80000}
+    .success{background:#e6ffe6;color:#006400}
+
+    .menu-toggle{display:none;font-size:1.6rem;cursor:pointer;color:#fff;position:fixed;left:14px;top:14px;z-index:1100}
+    .menu-toggle:hover{transform:rotate(90deg)}
+    @media(max-width:768px){
+      .menu-toggle{display:block}
+      .menu{transform:translateX(-220px)}
+      .menu.active{transform:translateX(0)}
+      .contenido{margin-left:0;padding:80px 18px}
+      .controls{flex-direction:column}
+      .global-search,.search-bar,.boton{width:100%}
+    }
+
+    /* POS */
+    .card{background:#fff;border-radius:14px;box-shadow:0 10px 25px rgba(30,58,138,.08);padding:16px}
+    .pos-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;align-items:end}
+    .pos-grid .field{grid-column:span 12}
+    @media(min-width:768px){
+      .pos-grid .field--producto{grid-column:span 7}
+      .pos-grid .field--fecha{grid-column:span 3}
+      .pos-grid .field--add{grid-column:span 2}
+    }
+    .fecha-venta-display{
+      margin-top:6px;display:inline-flex;align-items:center;gap:6px;
+      padding:8px 12px;border-radius:999px;background:#eef2ff;
+      color:#1e3a8a;font-size:0.9rem;font-weight:500;
+    }
+    .fecha-venta-display .icon{font-size:1.1rem;}
+    .field-label{font-size:0.85rem;font-weight:500;color:#111827;margin-bottom:4px;}
+
+    .producto-picker{background:#f9fafb;border-radius:12px;padding:8px 10px;border:1px solid #e5e7eb;
+      display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 10px rgba(15,23,42,0.04);}
+    .producto-picker-header{display:flex;align-items:center;gap:6px;font-size:0.85rem;color:#4b5563;}
+    .producto-picker-header .icon{font-size:1.1rem;}
+    .producto-picker select{border-radius:8px;border:1px solid #d1d5db;padding:6px 10px;
+      background:#ffffff;font-size:0.9rem;outline:none;width:100%;}
+    .producto-picker select:focus{border-color:#3b82f6;box-shadow:0 0 0 1px rgba(59,130,246,0.25);}
+    .producto-resumen{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;}
+
+    .pill{display:inline-block;background:#eef2ff;color:#1e3a8a;border-radius:999px;padding:4px 10px;font-size:.85rem;margin-right:6px}
+    .pill.warn{background:#fff7ed;color:#9a3412}
+    .pill.ok{background:#ecfeff;color:#0e7490}
+    .cart{margin-top:12px}
+    .cart tbody tr:nth-child(even){background:#f8fafc}
+    .cart td,.cart th{padding:10px 12px}
+    .qty{display:inline-flex;align-items:center;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
+    .qty button{border:0;background:#f1f5f9;cursor:pointer;padding:4px 10px}
+    .qty input{width:52px;text-align:center;border:0;padding:6px}
+    .total-bar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .total-bar .grand{font-weight:700;font-size:1.1rem}
+    .btn-primary{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+    .btn-primary:hover{filter:brightness(.95)}
+    .btn-danger{background:#ef4444;color:#fff;border:0;border-radius:10px;padding:6px 10px;cursor:pointer}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:1200}
+    .modal.active{display:flex}
+    .modal .card{background:#fff;padding:16px;border-radius:12px;width:360px;max-height:80vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+    .ticket{font-family:monospace;white-space:pre-wrap;line-height:1.35}
+
+    .tabla-contenedor{background:#ffffff;border-radius:10px;box-shadow:0 4px 8px rgba(0,0,0,0.05);overflow:hidden;margin-top:10px;}
+    #tabla-productos-licor{width:100%;border-collapse:collapse;}
+    #tabla-productos-licor thead{background-color:#007bff;color:#ffffff;}
+    #tabla-productos-licor th,#tabla-productos-licor td{padding:10px 12px;text-align:center;border-bottom:1px solid #f0f0f0;}
+    #tabla-productos-licor tbody tr:nth-child(even){background-color:#f9f9ff;}
+
+    #invMovimientoForm{margin-top:14px;background:#ffffff;border-radius:14px;padding:16px 18px;
+      box-shadow:0 10px 25px rgba(15,23,42,0.10);border-left:4px solid #3b82f6;}
+    #invMovimientoForm > * + *{margin-top:10px;}
+    #invMovimientoForm label{display:block;font-size:0.83rem;font-weight:500;color:#374151;margin-bottom:3px;}
+    #invMovimientoForm select,#invMovimientoForm input,#invMovimientoForm textarea{
+      width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e5e7eb;font-size:0.9rem;
+      outline:none;transition:border-color 0.15s ease,box-shadow 0.15s ease,background-color 0.15s ease;background-color:#f9fafb;}
+    #invMovimientoForm select:focus,#invMovimientoForm input:focus,#invMovimientoForm textarea:focus{
+      border-color:#3b82f6;background-color:#ffffff;box-shadow:0 0 0 1px rgba(59,130,246,0.25);}
+    @media(min-width:768px){
+      #invMovimientoForm .fila-campos{display:flex;flex-wrap:wrap;gap:12px;}
+      #invMovimientoForm .fila-campos > div{flex:1 1 180px;}
+    }
+    #invMovimientoForm .acciones-movimiento{display:flex;justify-content:flex-end;gap:8px;margin-top:6px;}
+
+
+    table td input{width:100%;padding:6px 8px;border-radius:6px;border:1px solid #ddd;font-size:0.9rem;outline:none;box-sizing:border-box;}
+    table td input:focus{border-color:#3b82f6;box-shadow:0 0 0 1px rgba(59,130,246,0.25);}
+
+   /* ===== REPORTES (igual admin) ===== */
+.reporte-panel{
+  margin-top:10px;
+  display:grid;
+  gap:12px;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+}
+.reporte-card{
+  border-radius:10px;
+  padding:12px 14px;
+  background:#f9fafb;
+  border:1px solid #e5e7eb;
+}
+.reporte-card h3{
+  margin-bottom:6px;
+  font-size:0.95rem;
+  color:#1e3a8a;
+}
+.reporte-card ul{ margin-left:18px; font-size:0.85rem; }
+.reporte-tabla{
+  width:100%;
+  border-collapse:collapse;
+  font-size:0.9rem;
+  background:#fff;
+  border-radius:10px;
+  overflow:hidden;
+  box-shadow:0 1px 6px rgba(0,0,0,0.08);
+}
+.reporte-tabla th,.reporte-tabla td{
+  padding:12px 14px;
+  border-bottom:1px solid #e5e7eb;
+  text-align:left;
+}
+.reporte-tabla thead th{
+  background:#3b82f6;
+  color:#fff;
+  text-transform:uppercase;
+}
+.reporte-tabla tbody tr:nth-child(even){ background:#f9fafb; }
+
+.reporte-controles{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  align-items:flex-end;
+  background:linear-gradient(135deg,#f0f4ff,#e8edf8);
+  border:1px solid #c7d2fe;
+  border-radius:12px;
+  padding:16px 18px;
+  margin-bottom:14px;
+  box-shadow:0 2px 8px rgba(30,58,138,0.07);
+}
+.reporte-controles .fecha-grupo{display:flex;flex-direction:column;gap:4px;}
+.reporte-controles label{
+  font-size:0.78rem;font-weight:600;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;
+}
+.reporte-controles input[type="date"]{
+  padding:9px 12px;border:1.5px solid #93c5fd;border-radius:8px;background:#fff;color:#1e3a8a;
+  font-size:0.92rem;font-weight:500;outline:none;cursor:pointer;min-width:160px;
+}
+.reporte-controles input[type="date"]:hover{ border-color:#3b82f6; }
+.reporte-controles input[type="date"]:focus{
+  border-color:#1e3a8a; box-shadow:0 0 0 3px rgba(59,130,246,0.2);
+}
+.reporte-controles .acciones-reporte{display:flex;gap:8px;align-items:flex-end;margin-left:auto;}
+@media (max-width:768px){
+  .reporte-controles .acciones-reporte{margin-left:0;width:100%;}
+  .reporte-controles .acciones-reporte .boton{flex:1;}
 }
 
-body {
-  display: flex;
-  background: linear-gradient(135deg, #e0e7ff, #f5f7fa);
-  color: #333;
+    /* Panel lotes */
+    .lotes-panel{
+      margin-top:18px;
+      background:#f0f9ff;
+      border:1px solid #bae6fd;
+      border-radius:12px;
+      padding:14px 16px;
+    }
+    .lotes-panel h3{
+      color:#0369a1;
+      font-size:0.95rem;
+      margin-bottom:10px;
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    .lote-info-box{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:6px;
+    }
+    .lote-chip{
+      background:#fff;
+      border:1px solid #bae6fd;
+      border-radius:10px;
+      padding:6px 12px;
+      font-size:0.82rem;
+      color:#0c4a6e;
+      display:inline-flex;
+      flex-direction:column;
+      gap:2px;
+      min-width:160px;
+    }
+    .lote-chip strong{font-size:0.88rem;color:#0369a1;}
+
+@media (max-width: 768px) {
+  .reporte-controles .acciones-reporte {
+    margin-left: 0;
+    width: 100%;
+  }
+  .reporte-controles .acciones-reporte .boton {
+    flex: 1;
+  }
+}
+.footer-fixed{
+  position: fixed;
+  bottom: 0;
+  left: 220px;
+  width: calc(100% - 220px);
+  background: rgba(255,255,255,0.95);
+  color: #666;
+  text-align: center;
+  padding: 10px 15px;
+  font-size: 0.88rem;
+  border-top: 1px solid #ddd;
+  z-index: 999;
+  backdrop-filter: blur(4px);
 }
 
-/* 🔹 HEADER */
-.header {
-  position: fixed; top: 0; left: 0; width: 100%;
-  background: linear-gradient(90deg,  #ff6b6b, #1e3a8a);
-  color: #fff; display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 25px; box-shadow: 0 3px 8px rgba(0,0,0,0.2);
-  z-index: 1000;
+.contenido{
+  margin-left:220px;
+  padding:90px 30px 70px; /* aquí aumenté abajo para que no tape el footer */
+  flex-grow:1;
+  transition:margin-left .3s ease;
 }
 
-.header .logo { font-weight: 700; color: #ffd700; font-size: 1.4rem; }
-.logo img { width: 160px; transition: transform .3s; }
-.logo img:hover { transform: scale(1.05); }
+@media(max-width:768px){
+  .footer-fixed{
+    left: 0;
+    width: 100%;
+  }
 
-/* 🔹 MENÚ LATERAL */
-.menu {
-  width: 220px; background: linear-gradient(135deg, #1e3a8a, #2c2f3a);
-  color: #e0e0e0; height: 100vh; padding: 80px 15px 20px;
-  position: fixed; overflow-y: auto;
-}
-
-.menu h2 {
-  text-align: center; color: #ffd700; text-transform: uppercase;
-  font-size: 1.1rem; margin-bottom: 25px;
-}
-
-.menu ul { list-style: none; }
-.menu ul li {
-  padding: 10px 15px; margin-bottom: 6px; border-radius: 8px;
-  cursor: pointer; transition: all .2s ease;
-}
-.menu ul li:hover, .menu ul li.active {
-  background: #3b82f6; color: white; transform: translateX(5px);
-}
-
-/* 🔹 CONTENIDO */
-.contenido {
-  margin-left: 220px; padding: 90px 40px 30px; flex-grow: 1;
+  .contenido{
+    margin-left:0;
+    padding:80px 18px 70px;
+  }
 }
 .section {
-  display: none; background: #fff; padding: 25px;
-  border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-  margin-bottom: 30px;
+  overflow-x: hidden;
 }
-.section.active { display: block; animation: fade .4s ease; }
-@keyframes fade { from {opacity:0; transform:translateY(15px);} to {opacity:1; transform:translateY(0);} }
-
-h1 { color: #1e3a8a; margin-bottom: 15px; }
-
-/* 🔹 CONTROLES Y BOTONES */
-.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
-
-.search-bar {
-  padding: 9px 12px; border: 1px solid #ccc; border-radius: 6px;
-}
-.search-bar:focus { border-color: #3b82f6; outline: none; }
-
-.boton {
-  border: none; border-radius: 8px; cursor: pointer;
-  padding: 9px 18px; font-weight: 500; transition: .2s;
-}
-.boton:hover { transform: scale(1.05); filter: brightness(1.05); }
-
-.boton.agregar { background: #4caf50; color: #fff; }
-.boton.guardar { background: #ffd700; color: #1e3a8a; }
-.boton.eliminar { background: #ff6b6b; color: #fff; }
-.boton.editar { background: #3b82f6; color: #fff; }
-
-/* 🔹 TABLA */
-table {
-  width: 100%; border-collapse: collapse; background: #fff;
-  border-radius: 8px; overflow: hidden;
-  box-shadow: 0 1px 6px rgba(0,0,0,0.08);
-}
-th, td { padding: 12px 14px; font-size: 0.9rem; }
-th { background: #3b82f6; color: #fff; text-transform: uppercase; }
-td { border-bottom: 1px solid #eee; }
-tr:hover td { background: #f9fafc; }
-
-/* 🔹 MENSAJES */
-.error, .success {
-  font-weight: 600; margin-top: 10px; padding: 8px 10px;
-  border-radius: 6px; display: none;
-}
-.error { background: #ffe6e6; color: #a80000; }
-.success { background: #e6ffe6; color: #006400; }
-
-/* 🔹 RESPONSIVE */
-@media (max-width: 768px) {
-  .menu { position: absolute; transform: translateX(-220px); transition: .3s; }
-  .menu.active { transform: translateX(0); }
-  .contenido { margin-left: 0; padding: 80px 20px; }
-  .controls { flex-direction: column; }
-  .search-bar, .boton { width: 100%; }
-}
-</style>
+  </style>
 </head>
 <body>
-     
-    <div class="header">
-        <img src="LOGOTIPO.png" alt="Logo" style="height: 50px;">
-        <div class="date-time" id="dateTimeDisplay">07:18 PM -05, May 29, 2025</div>
-    </div>
-    <div class="menu-toggle" onclick="toggleMenu()">☰</div>
-    <div class="menu" id="menu">
-        <br>
-        <h2>Menú</h2>
-      <ul>
-    
-            <li class="active" onclick="showSection('productos')">📦Productos</li>
-            <li onclick="showSection('ventas')">🛒Ventas</li>
-            <li onclick="showSection('usuarios')">👤Usuarios</li>
-            <li onclick="showSection('proveedores')">🚚Proveedores</li>
-            <li onclick="showSection('reportes')">📊Reportes</li>
-            <li onclick="showSection('inventario')">🗃️Inventario</li>
-            <br>
-            <br>
-            <li id="cerrarSesion">🔒 Cerrar sesión</li>
-        </ul>
-    </div>
+  <div class="header">
+    <img src="LOGOTIPO.png" alt="Logo" style="height: 50px;">
+    <div class="date-time" id="dateTimeDisplay">07:18 PM -05, May 29, 2025</div>
+  </div>
 
-    <div class="contenido active" id="contenido">
-        <div class="controls">
-            <h1 id="mensajeBienvenida"></h1>
+  <div class="menu-toggle" onclick="toggleMenu()">☰</div>
 
-        </div>
+  <div class="menu" id="menu">
+    <br>
+    <h2>Menú</h2>
+    <ul>
+      <li class="active" onclick="showSection('productos')">📦 Productos</li>
+      <li onclick="showSection('ventas')">🛒 Ventas</li>
+      <li onclick="showSection('usuarios')">👤 Usuarios</li>
+      <li onclick="showSection('proveedores')">🚚 Proveedores</li>
+      <li onclick="showSection('reportes')">📊 Reportes</li>
+      <li onclick="showSection('inventario')">🗃️ Inventario</li>
+      <br/></br>
+      <li onclick="cerrarSesion()">🔒 Cerrar sesión</li>
+    </ul>
+  </div>
 
-        <!-- seccion de productos -->
-        <div class="section active" id="productos">
-            <h1>Gestión de Productos</h1>
-             <div class="controls">
-            <input type="text" class="search-bar" id="searchProductos" placeholder="Buscar..." oninput="filterTable('productos')">
-            <button class="boton agregar" onclick="agregarProducto()">Agregar Producto</button>
-            <button class="boton guardar" onclick="guardarDatos()">Guardar Productos</button>
-            </div>
-            <div class="error" id="errorProductos"></div>
-            <div class="success" id="successProductos"></div>
-            <table id="tablaProductos">
-                <thead>
-                    <tr>
-                        <th>Nombre</th><th>Código</th><th>Precio</th><th>Cantidad</th><th>Fecha de Vencimiento</th><th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Filas de productos se agregarán aquí -->
-                </tbody>
-            </table>
-        </div>
-
-        <!-- seccion de ventas -->
-        <div class="section" id="ventas">
-            <h1>Gestión de Ventas</h1>
-            <div class="controls">
-            <input type="text" class="search-bar" id="searchVentas" placeholder="Buscar..." oninput="filterTable('ventas')">
-            <button class="boton agregar" onclick="agregarVenta()">Agregar Venta</button>
-            <button class="boton guardar" onclick="guardarDatos(ventas)">Guardar Ventas</button>
-            </div>
-            <div class="error" id="errorVentas"></div>
-            <div class="success" id="successVentas"></div>
-            <table id="tablaVentas">
-                <thead>
-                    <tr>
-                     <th>Producto</th><th>Cantidad</th><th>Precio Total</th><th>Fecha</th><th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Seccion de usuarios-->
-        <div class="section" id="usuarios">
-            <h1>Gestión de Usuarios</h1>
-            <div class="controls">
-             <input type="text" class="search-bar" id="searchUsuarios" placeholder="Buscar..." oninput="filterTable('usuarios')">
-            <button class="boton agregar" onclick="agregarUsuario()">Agregar Usuario</button>
-            <button class="boton guardar" onclick="guardarDatos(usuarios)">Guardar Usuarios</button>
-            </div>
-            <div class="error" id="errorUsuarios"></div>
-            <div class="success" id="successUsuarios"></div>
-            <table id="tablaUsuarios">
-                <thead>
-                    <tr>
-                        <th>Nombre</th> <th>Correo</th><th>Rol</th><th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Filas de usuarios se agregarán aquí -->
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Seccion de proveedores -->
-        <div class="section" id="proveedores">
-            <h1>Gestión de Proveedores</h1>
-            <div class="controls">
-            <input type="text" class="search-bar" id="searchProveedores" placeholder="Buscar..." oninput="filterTable('proveedores')">
-            <button class="boton agregar" onclick="agregarProveedor()">Agregar Proveedor</button>
-            <button class="boton guardar" onclick="guardarDatos(proveedores)">Guardar Proveedores</button>
-            </div>
-            <div class="error" id="errorProveedores"></div>
-            <div class="success" id="successProveedores"></div>
-            <table id="tablaProveedores">
-                <thead>
-                    <tr>
-                        <th>Nombre</th><th>Contacto</th><th>Producto Principal</th> <th>Acciones</th> 
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Filas de proveedores se agregarán aquí -->
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Seccion Reportes-->
-        <div class="section" id="reportes">
-            <h1>Generación de Reportes</h1>
-            <div class="controls">
-            <input type="text" class="search-bar" id="searchReportes" placeholder="Buscar..." oninput="filterTable('reportes')">
-            <button class="boton guardar" onclick="generarReporte()">Generar Reporte</button>
-            <button class="boton guardar" onclick ="exportData('pdf')">Descargar Reporte PDF</button>
-            </div>
-            <div id="reporteResultado">
-                <p>Seleccione una sección para generar un reporte basado en los datos guardados.</p>
-            </div>
-        </div>
-
-        <!-- Seccion Inventario -->
-        <div class="section" id='inventario'>
-            <h1>Gestión de Inventario</h1>
-            <div class="controls">
-                <input type="text" class="search-bar" id="searchInventario" placeholder="Buscar..." oninput="filterTable('inventario')">
-                <button class="boton agregar" onclick="actualizarInventario()">Actualizar</button>
-                <button class="boton guardar" onclick="guardarDatos('inventario')">Guardar</button>
-            </div>
-            <div class="error" id="errorInventario"></div>
-            <div class="success" id="successInventario"></div>
-            <table id="tablaInventario">
-                <thead><tr><th>Producto</th>
-                    <th>Cantidad disponible</th>
-                    <th>Valor Total</th>
-                    <th>Acciones</th>
-                </tr></thead>
-                <tbody></tbody>
-            </table>
-        </div>
+  <div class="contenido" id="contenido">
+    <div class="controls">
+      <div class="bienvenida" id="mensajeBienvenida"></div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-  // ✅ Mostrar mensaje de bienvenida
-  const nombre = localStorage.getItem('nombreUsuario');
-  const rol = localStorage.getItem('rolUsuario');
+<!-- ===================== PRODUCTOS ===================== -->
+<div class="section active" id="productos">
+  <h1>Gestión de Productos</h1>
+  <div class="controls">
+    <input type="text" class="search-bar" id="searchProductos" placeholder="Buscar..." oninput="filterTable('productos')">
+    <button class="boton agregar" onclick="agregarProducto()">Agregar Producto</button>
+    <button class="boton guardar" onclick="guardarDatos('productos')">Guardar Productos</button>
+  </div>
 
-  if (!nombre) {
-    // Si no hay sesión, redirige al login
-    window.location.href = 'Index.html';
-    return;
-  }
+  <div class="error" id="errorProductos"></div>
+  <div class="success" id="successProductos"></div>
 
-  // Mostrar el mensaje de bienvenida
-  const mensaje = document.getElementById('mensajeBienvenida');
-  if (mensaje) {
-    mensaje.innerHTML = `<span style="color:#1e3a8a;">Bienvenido(a),</span> <strong>${nombre}</strong>`;
-  }
+  <table id="tablaProductos" class="reporte-tabla">
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Código</th>
+        <th>Precio</th>
+        <th>Cantidad</th>
+        <th>Lote</th>
+        <th>Fecha de Vencimiento</th>
+        <th>Estado Lote</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
 
-  // ✅ Funcionalidad de cerrar sesión
-  const cerrarSesion = document.getElementById('cerrarSesion');
-  if (cerrarSesion) {
-    cerrarSesion.addEventListener('click', () => {
-      localStorage.clear();
-      window.location.href = 'Index.html';
-    });
-  }});
-        let productos = JSON.parse(localStorage.getItem('productos')) || [];
-        let ventas = JSON.parse(localStorage.getItem('ventas')) || [];
-        let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
-        let proveedores = JSON.parse(localStorage.getItem('proveedores')) || [];
-        let inventario = JSON.parse(localStorage.getItem('inventario')) || [];
+  <br>
+  <h1>Detalle de productos</h1>
+  <div style="overflow-x:auto;">
+    <table id="tabla-productos-licor" class="reporte-tabla">
+      <thead>
+        <tr>
+          <th>ID</th><th>NOMBRE</th><th>CÓDIGO</th><th>PRESENTACIÓN</th>
+          <th>CAP. (ML)</th><th>ML POR TRAGO</th><th>STOCK BOTELLAS</th>
+          <th>TRAGOS DISP.</th><th>PRECIO BOTELLA</th><th>PRECIO TRAGO</th>
+          <th>LOTE</th><th>VENCE</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 
-         // Obtiene el elemento donde se mostrará la fecha y hora
-        const dateTimeDisplay = document.getElementById('dateTimeDisplay');
-        const menu = document.getElementById('menu');
-        const contenido = document.getElementById('contenido');
+</div>
+    <!-- ===================== VENTAS ===================== -->
+    <div class="section" id="ventas">
+      <h1>Gestión de Ventas</h1>
+      <div class="card">
+        <div class="pos-grid">
+          <div class="field field--producto">
+            <div class="producto-picker">
+              <div class="producto-picker-header">
+                <span class="icon">🍾</span>
+                <span class="title">Selecciona un producto del inventario</span>
+              </div>
+              <select id="ventaProducto" onchange="ventaOnProductoChange()"></select>
+            </div>
+            <div class="producto-resumen">
+              <span class="pill ok">Unitario: <strong id="ventaPrecioUnit">$0.00</strong></span>
+              <span class="pill">Subtotal: <strong id="ventaSubtotal">$0.00</strong></span>
+              <span class="pill warn">Stock: <strong id="ventaStockDisp">0</strong></span>
+              </span>
+            </div>
+          </div>
+          <div class="field field--fecha">
+            <div class="fecha-venta-display">
+              <span class="icon">📅</span>
+              <span id="ventaFechaTexto">--</span>
+            </div>
+            <input type="hidden" id="ventaFecha">
+          </div>
+          <div class="field field--add">
+            <button class="boton agregar" style="width:100%;height:38px" onclick="ventaAgregar()">Añadir</button>
+          </div>
+        </div>
+        <div class="cart">
+          <table class="reporte-tabla">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Lote</th>
+                <th style="width:160px">Cantidad</th>
+                <th>Unitario</th>
+                <th>Total</th>
+                <th style="width:90px">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+          <div class="total-bar">
+            <div class="grand">Total venta: <span id="ventaTotal">$0.00</span></div>
+            <button class="btn-primary" onclick="ventaConfirmar()">Confirmar Venta</button>
+          </div>
+          <div class="error" id="errorVenta"></div>
+          <div class="success" id="successVenta"></div>
+        </div>
+      </div>
+    </div>
 
+    <!-- ===================== USUARIOS ===================== -->
+    <div class="section" id="usuarios">
+      <h1>Gestión de Usuarios</h1>
+      <div class="controls">
+        <input type="text" class="search-bar" id="searchUsuarios" placeholder="Buscar..." oninput="filterTable('usuarios')">
+        <button class="boton agregar" onclick="agregarUsuario()">Agregar Usuario</button>
+        <button class="boton guardar" onclick="guardarDatos('usuarios')">Guardar Usuarios</button>
+      </div>
+      <div class="error" id="errorUsuarios"></div>
+      <div class="success" id="successUsuarios"></div>
+      <table id="tablaUsuarios" class="reporte-tabla">
+        <thead>
+          <tr>
+            <th>Cédula</th><th>Nombre</th><th>Apellido</th><th>Correo</th><th>Rol</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
-// Función que actualiza la fecha y hora en formato español
-function updateDateTime() {
-    // Crea un nuevo objeto con la fecha y hora actual 
-    const now = new Date();
+    <!-- ===================== PROVEEDORES ===================== -->
+    <div class="section" id="proveedores">
+      <h1>Gestión de Proveedores</h1>
+      <div class="controls">
+        <input type="text" class="search-bar" id="searchProveedores" placeholder="Buscar..." oninput="filterTable('proveedores')">
+        <button class="boton agregar" onclick="agregarProveedor()">Agregar Proveedor</button>
+        <button class="boton guardar" onclick="guardarDatos('proveedores')">Guardar Proveedores</button>
+      </div>
+      <div class="error" id="errorProveedores"></div>
+      <div class="success" id="successProveedores"></div>
+      <table id="tablaProveedores" class="reporte-tabla">
+        <thead><tr><th>Nombre</th><th>Contacto</th><th>Producto Principal</th><th>Acciones</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
-    // Formatea la fecha y hora usando configuración regional en español (es-ES)
-    dateTimeDisplay.textContent = now.toLocaleString('es-ES', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,                 // Muestra AM/PM
-        month: 'long',                // Nombre completo del mes
-        day: 'numeric',               // Día del mes
-        year: 'numeric'               // Año con 4 dígitos
-    });
-}
-// Llama a la función cada segundo para mantener la hora actualizada en tiempo real
-setInterval(updateDateTime, 1000);
-updateDateTime();
-   
-function toggleMenu() {
-            menu.classList.toggle('active');
-            contenido.classList.toggle('collapsed');
-        }
+    <!-- ===================== REPORTES ===================== -->
+<div class="section" id="reportes">
+  <h1>Generación de Reportes</h1>
+  <div class="reporte-controles">
+    <div class="fecha-grupo">
+      <label for="reporteDesde">📅 Desde</label>
+      <input type="date" id="reporteDesde">
+    </div>
+    <div class="fecha-grupo">
+      <label for="reporteHasta">📅 Hasta</label>
+      <input type="date" id="reporteHasta">
+    </div>
+    <div class="acciones-reporte">
+      <button class="boton guardar" onclick="generarReporte()">🔍 Generar</button>
+      <button class="boton editar" onclick="exportData()">🖨️ Imprimir / Descargar</button>
+    </div>
+  </div>
+  <div id="reporteResultado" class="reporte-panel">
+    <p>Elige un rango de fechas y genera el reporte.</p>
+  </div>
+</div>
 
+    <!-- ===================== INVENTARIO ===================== -->
+    <div class="section" id="inventario">
+      <h1>Gestión de Inventario</h1>
+      <div class="controls">
+        <input type="text" class="search-bar" id="searchInventario" placeholder="Buscar..." oninput="filterTable('inventario')">
+        <button class="boton agregar" onclick="abrirMovimientoInventario('entrada')">Entrada</button>
+        <button class="boton eliminar" onclick="abrirMovimientoInventario('salida')">Salida</button>
+      </div>
 
-  // Función que muestra la sección seleccionada y actualiza el menú y la tabla
-function showSection(sectionId) {
-  const sections = document.getElementsByClassName('section');
-  const menuItems = document.getElementsByTagName('li');
+      <div class="error" id="errorInventario"></div>
+      <div class="success" id="successInventario"></div>
 
-  for (let section of sections) section.classList.remove('active');
-  for (let item of menuItems) item.classList.remove('active');
+      <!-- Formulario de movimiento -->
+      <div class="controls" id="invMovimientoForm" style="display:none; gap:8px; align-items:flex-start; flex-wrap:wrap;">
+        <span id="invMovimientoTitulo" style="font-weight:600; margin-right:8px;">Movimiento de inventario</span>
 
-  document.getElementById(sectionId)?.classList.add('active');
+        <div style="display:flex;flex-wrap:wrap;gap:8px;width:100%;">
+          <!-- Producto -->
+          <div style="flex:2;min-width:200px;">
+            <label>Producto</label>
+            <select id="invProductoSelect" onchange="invOnProductoChange()"></select>
+          </div>
 
-  // Evita error si no existe el <li> con ese onclick literal
-  const menuItem = document.querySelector(`li[onclick="showSection('${sectionId}')"]`);
-  if (menuItem) menuItem.classList.add('active');
+          <!-- 🆕 Lote disponible (para SALIDA) -->
+          <div style="flex:1;min-width:160px;" id="invLoteExistenteDiv">
+            <label>Lote existente</label>
+            <select id="invLoteExistenteSelect">
+              <option value="">-- selecciona --</option>
+            </select>
+          </div>
 
-  updateTable(sectionId);
-}
+          <!-- 🆕 Número de lote (para ENTRADA, editable) -->
+          <div style="flex:1;min-width:140px;" id="invLoteNuevoDiv">
+            <label>Número de lote <span style="color:#6b7280;font-size:0.78rem;">(nuevo)</span></label>
+            <input type="text" id="invLoteNuevo" placeholder="Ej: LOT-2025-01">
+          </div>
 
+          <!-- 🆕 Fecha vencimiento del lote (solo ENTRADA) -->
+          <div style="flex:1;min-width:140px;" id="invFechaVencLoteDiv">
+            <label>Fecha venc. del lote</label>
+            <input type="date" id="invFechaVencLote">
+          </div>
 
-        // Validar entrada
-        function validateInput(input, type) {
-    if (type === 'number') {
-        // Reemplaza todo lo que no sea número, punto o coma
-        input.value = input.value.replace(/[^0-9.,]/g, '');
-        // Si hay coma, reemplázala por punto (opcional, para consistencia)
-        input.value = input.value.replace(',', '.');
-    } else if (type === 'text') {
-        input.value = input.value.replace(/[^a-zA-Z0-9\s]/g, '');
+          <!-- Cantidad -->
+          <div style="flex:1;min-width:100px;">
+            <label>Cantidad</label>
+            <input type="number" id="invCantidad" min="1" placeholder="Cantidad">
+          </div>
+
+          <!-- Motivo -->
+          <div style="flex:2;min-width:200px;">
+            <label>Motivo</label>
+            <input type="text" id="invMotivo" list="invMotivoLista" placeholder="Motivo...">
+            <datalist id="invMotivoLista"></datalist>
+          </div>
+        </div>
+
+        <!-- 🆕 Info del lote seleccionado (SALIDA) -->
+        <div id="invLoteInfoBox" style="display:none;width:100%;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 12px;font-size:0.85rem;color:#166534;">
+          <strong>📦 Lote seleccionado:</strong>
+          <span id="invLoteInfoTexto"></span>
+        </div>
+
+        <div style="display:flex;gap:8px;width:100%;justify-content:flex-end;margin-top:4px;">
+          <button class="boton guardar" onclick="aplicarMovimientoInventario()">Guardar movimiento</button>
+          <button class="boton eliminar" type="button" onclick="cancelarMovimientoInventario()">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- Tabla de inventario -->
+      <table id="tablaInventario" class="reporte-tabla">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Código</th>
+            <th>Lote</th>
+            <th>Stock</th>
+            <th>Fecha de Vencimiento</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <!-- 🆕 Panel de lotes por producto -->
+      <div class="lotes-panel" id="lotesPanelInventario" style="display:none;">
+        <h3>📋 Lotes registrados (2) por producto</h3>
+        <div id="lotesListaInventario"></div>
+      </div>
+    </div>
+
+  </div><!-- /contenido -->
+
+  <!-- Modal Comprobante -->
+  <div id="comprobanteModal" class="modal" onclick="if(event.target===this) closeComprobante()">
+    <div class="card">
+      <h3 style="margin:0 0 8px;color:#1e3a8a">Comprobante</h3>
+      <div id="comprobanteBody" class="ticket"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button class="boton guardar" onclick="printComprobante()">Imprimir</button>
+        <button class="boton eliminar" onclick="closeComprobante()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer-fixed">
+  © 2026 Karol Montañez. Inventory Bar. Todos los derechos reservados.
+</footer>
+
+  <!-- ===================== SCRIPTS ===================== -->
+
+  <!-- Sesión/auth -->
+  <script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const resp = await fetch('/session');
+      const data = await resp.json();
+      if (!data.success) { window.location.href = 'login.html'; return; }
+      const usuario = data.usuario;
+      if (usuario.rol !== 'admin') { window.location.href = 'pantallaempleado.html'; return; }
+      const spanNombre = document.getElementById('nombre-usuario');
+      if (spanNombre) spanNombre.textContent = `${usuario.nombre} (${usuario.cedula})`;
+    } catch (err) {
+      console.error('Error comprobando sesión', err);
+      window.location.href = 'login.html';
     }
-}
-            
-        // Filtrar tablas
-        function updateTable(section) {
-            const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
-            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
-            tbody.innerHTML = '';
-            let data = window[section];
-            data.forEach(item => {
-                const row = tbody.insertRow();
-                let cells = '';
-                switch (section) {
-                    case 'productos':
-                        cells = `
-                            <td>${item.nombre}</td>
-                            <td>${item.codigo}</td>
-                            <td>$${item.precio}</td>
-                            <td>${item.cantidad}</td>
-                            <td>${item.fechaVencimiento}</td>
-                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
-                        `;
-                        break;
-                    case 'ventas':
-                        cells = `
-                            <td>${item.producto}</td>
-                            <td>${item.cantidad}</td>
-                            <td>$${item.total}</td>
-                            <td>${item.fecha}</td>
-                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
-                        `;
-                        break;
-                    case 'usuarios':
-                        cells = `
-                            <td>${item.nombre}</td>
-                            <td>${item.correo}</td>
-                            <td>${item.rol}</td>
-                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
-                        `;
-                        break;
-                    case 'proveedores':
-                        cells = `
-                            <td>${item.nombre}</td>
-                            <td>${item.contacto}</td>
-                            <td>${item.producto}</td>
-                            <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
-                        `;
-                        break;
-                    case 'inventario':
-                    cells = `
-                     <td>${item.producto}</td>
-                     <td>${item.cantidad}</td>
-                     <td>$${item.valor}</td>
-                      <td><button class="boton eliminar" onclick="eliminarFila(this, '${section}')">Eliminar</button></td>
-  `;
-  break;
-
-                }
-                row.innerHTML = cells;
-            });
-        }
-
-        function agregarProducto() {
-            let tabla = document.getElementById('tablaProductos').getElementsByTagName('tbody')[0];
-            let nuevaFila = tabla.insertRow();
-            nuevaFila.innerHTML = `
-                <td><input type="text" placeholder="Nombre"></td>
-                <td><input type="text" placeholder="Código"></td>
-                <td><input type="number" placeholder="Precio" min="0" step="0.01"></td>
-                <td><input type="number" placeholder="Cantidad" min="1"></td>
-                <td><input type="date"></td>
-                <td><button class="boton eliminar" onclick="eliminarFila(this, 'productos')">Eliminar</button></td>
-            `;
-        }
-
-        function agregarVenta() {
-            let tabla = document.getElementById('tablaVentas').getElementsByTagName('tbody')[0];
-            let nuevaFila = tabla.insertRow();
-            nuevaFila.innerHTML = `
-                <td><input type="text" placeholder="Producto"></td>
-                <td><input type="number" placeholder="Cantidad" min="1"></td>
-                <td><input type="number" placeholder="Total" min="0" step="0.01"></td>
-                <td><input type="date"></td>
-                <td><button class="boton eliminar" onclick="eliminarFila(this, 'ventas')">Eliminar</button></td>
-            `;
-        }
-
-        function agregarUsuario() {
-            let tabla = document.getElementById('tablaUsuarios').getElementsByTagName('tbody')[0];
-            let nuevaFila = tabla.insertRow();
-            nuevaFila.innerHTML = `
-                <td><input type="text" placeholder="Nombre"></td>
-                <td><input type="email" placeholder="Correo"></td>
-                <td><input type="text" placeholder="Rol"></td>
-                <td><button class="boton eliminar" onclick="eliminarFila(this, 'usuarios')">Eliminar</button></td>
-            `;
-        }
-
-        function agregarProveedor() {
-            let tabla = document.getElementById('tablaProveedores').getElementsByTagName('tbody')[0];
-            let nuevaFila = tabla.insertRow();
-            nuevaFila.innerHTML = `
-                <td><input type="text" placeholder="Nombre"></td>
-                <td><input type="text" placeholder="Contacto"></td>
-                <td><input type="text" placeholder="Producto Principal"></td>
-                <td><button class="boton eliminar" onclick="eliminarFila(this, 'proveedores')">Eliminar</button></td>
-            `;
-        }
-
-        function actualizarInventario() {
-            let tabla = document.getElementById('tablaInventario').getElementsByTagName('tbody')[0];
-            let nuevaFila = tabla.insertRow();
-            nuevaFila.innerHTML = `
-                <td><input type="text" placeholder="Producto"></td>
-                <td><input type="number" placeholder="Cantidad" min="0"></td>
-                <td><input type="number" placeholder="Valor" min="0" step="0.01"></td>
-                <td><button class="boton eliminar" onclick="eliminarFila(this, 'inventario')">Eliminar</button></td>
-            `;
-        }
-        
-
-        async function guardarDatos() {
-  // Seleccionamos la tabla de productos
-  const tbody = document.querySelector('#tablaProductos tbody');
-  const filas = tbody.querySelectorAll('tr');
-
-  // Creamos un arreglo con los productos de la tabla
-  const productos = Array.from(filas).map(fila => {
-    const celdas = fila.querySelectorAll('td');
-    return {
-      nombre: celdas[0]?.innerText.trim() || '',
-      codigo: celdas[1]?.innerText.trim() || '',
-      precio: parseFloat(celdas[2]?.innerText.replace('$', '').trim()) || 0,
-      cantidad: parseInt(celdas[3]?.innerText.trim()) || 0,
-      fecha_vencimiento: celdas[4]?.innerText.trim() || null
-    };
   });
+  </script>
 
-  if (productos.length === 0) {
-    mostrarMensaje('errorProductos', '⚠️ No hay productos para guardar.');
-    return;
+  <!-- Formateo de precio -->
+  <script>
+  function formatearPrecio(valor) {
+    if (valor === null || valor === undefined) return '';
+    const numero = Number(valor);
+    if (isNaN(numero)) return valor;
+    return numero.toLocaleString('es-CO', { style:'currency', currency:'COP', minimumFractionDigits:0, maximumFractionDigits:0 });
   }
+  </script>
 
-  try {
-    for (const producto of productos) {
-      const res = await fetch('http://localhost:3000/api/productos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(producto)
+  <!-- Detalle productos licor -->
+  <script>
+  async function cargarProductosLicor() {
+    try {
+      const res = await fetch('/api/productos-licor');
+      const productos = await res.json();
+      const tbody = document.querySelector('#tabla-productos-licor tbody');
+      tbody.innerHTML = '';
+      productos.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.nombre}</td>
+          <td>${p.codigo}</td>
+          <td>${p.tipo_presentacion || ''}</td>
+          <td>${p.capacidad_ml ?? ''}</td>
+          <td>${p.ml_por_trago ?? ''}</td>
+          <td>${p.cantidad}</td>
+          <td>${p.tragos_disponibles ?? ''}</td>
+          <td>${formatearPrecio(p.precio)}</td>
+          <td>${p.precio_trago != null ? formatearPrecio(p.precio_trago) : ''}</td>
+          <td><span class="badge-lote">${p.lote || '—'}</span></td>
+          <td>${p.fecha_vencimiento || ''}</td>`;
+        tbody.appendChild(tr);
       });
+    } catch (err) { console.error('Error cargando productos-licor:', err); }
+  }
+  document.addEventListener('DOMContentLoaded', cargarProductosLicor);
+  </script>
 
+  <!-- Bienvenida -->
+  <script>
+  async function cargarMensajeBienvenida() {
+    try {
+      const res = await fetch('/session');
       const data = await res.json();
-      if (!data.success) throw new Error(data.message || 'Error al guardar producto');
+      if (data.success && data.usuario) {
+        const nombre = data.usuario.nombre || 'Invitado';
+        document.getElementById('mensajeBienvenida').innerHTML =
+          `<span>Bienvenido(a) Administrador(a),</span> <strong>${nombre}</strong>`;
+      }
+    } catch (err) { console.error(err); }
+  }
+  cargarMensajeBienvenida();
+  </script>
+
+  <!-- ===================== LÓGICA PRINCIPAL ===================== -->
+  <script>
+  const API_BASE = `${location.protocol}//${location.hostname}:3000`;
+
+  /* ===== ESTADO GLOBAL ===== */
+  let productos = [];
+  let ventas = [];
+  let usuarios = [];
+  let proveedores = [];
+  let carrito = [];
+  let movimientosInventario = [];
+  let auditoria = [];
+  // 🆕 Lista de lotes: { id, producto_id, numero_lote, fecha_vencimiento, cantidad_inicial, cantidad_actual }
+  let lotes = [];
+
+  let currentUser = null;
+
+  async function cargarSesionUsuario(){
+    try{
+      const resp = await fetch('/session', { credentials:'include' });
+      const data = await resp.json();
+      currentUser = data.success ? data.usuario : null;
+    }catch(e){ currentUser = null; }
+  }
+
+  /* ===== HELPERS UI ===== */
+  const $ = s => document.querySelector(s);
+  const money = n => formatearPrecio(n);
+  function toggleMenu(){ $('#menu').classList.toggle('active'); $('#contenido').classList.toggle('collapsed'); }
+  function showSection(sectionId){
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.menu li').forEach(li=>li.classList.remove('active'));
+    document.getElementById(sectionId)?.classList.add('active');
+    document.querySelector(`li[onclick="showSection('${sectionId}')"]`)?.classList.add('active');
+    updateTable(sectionId);
+    if(sectionId==='ventas') initVentaUI();
+    if(sectionId==='inventario') renderLotesPanel();
+  }
+  function cerrarSesion(){ localStorage.clear(); window.location.href='index.html'; }
+
+  function updateDateTime(){
+    const now = new Date();
+    $('#dateTimeDisplay').textContent = now.toLocaleString('es-ES',{
+      hour:'2-digit',minute:'2-digit',hour12:true,month:'long',day:'numeric',year:'numeric'
+    });
+  }
+  setInterval(updateDateTime,1000); updateDateTime();
+
+  /* ===== HELPERS LOTES ===== */
+
+  /**
+   * Calcula el estado del lote según la fecha de vencimiento.
+   * Retorna: 'vencido' | 'proximo' (≤30 días) | 'activo'
+   */
+  function estadoLote(fechaVenc){
+    if(!fechaVenc) return 'activo';
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const fv  = new Date(fechaVenc + 'T00:00:00');
+    if(isNaN(fv)) return 'activo';
+    const dias = Math.floor((fv - hoy) / 86400000);
+    if(dias < 0)  return 'vencido';
+    if(dias <= 30) return 'proximo';
+    return 'activo';
+  }
+
+  function badgeLote(numeroLote, fechaVenc){
+    if(!numeroLote) return '<span class="badge-lote">—</span>';
+    const estado = estadoLote(fechaVenc);
+    const etiqueta = estado === 'vencido' ? '⛔ Vencido' : estado === 'proximo' ? '⚠️ Próximo' : '✅ Activo';
+    return `<span class="badge-lote ${estado}" title="Vence: ${fechaVenc || 'N/A'}">${numeroLote}</span>
+            <span class="badge-lote ${estado}" style="margin-left:4px">${etiqueta}</span>`;
+  }
+
+  /** Obtener lotes activos (no vencidos) de un producto específico */
+  function lotesDeProducto(productoId){
+    return (lotes || []).filter(l =>
+      Number(l.producto_id) === Number(productoId) &&
+      estadoLote(l.fecha_vencimiento) !== 'vencido' &&
+      Number(l.cantidad_actual || 0) > 0
+    );
+  }
+
+  /* ===== TRANSFORMACIONES / PINTADO ===== */
+  function inventarioViewData(){
+    const list = Array.isArray(productos) ? productos : [];
+    return list.map(p => ({
+      id: p.id,
+      producto: p.nombre,
+      codigo: p.codigo,
+      stock: Number(p.cantidad) || 0,
+      lote: p.lote || '',
+      fechaVencimiento: p.fechaVencimiento || p.fecha_vencimiento || ''
+    }));
+  }
+
+  function dataOf(section){
+    if(section==='inventario') return inventarioViewData();
+    if(section==='productos')  return Array.isArray(productos) ? productos : [];
+    if(section==='ventas')     return Array.isArray(ventas) ? ventas : [];
+    if(section==='usuarios')   return Array.isArray(usuarios) ? usuarios : [];
+    if(section==='proveedores')return Array.isArray(proveedores) ? proveedores : [];
+    return [];
+  }
+
+ function getRowHtml(section, item, index){
+  switch(section){
+    case 'productos': {
+      const lf = loteFEFODeProducto(item.id);
+      const nActivos = conteoLotesActivos(item.id);
+
+      const loteMostrar  = (lf?.numero_lote || item.lote || '').trim();
+      const venceMostrar = lf?.fecha_vencimiento || item.fechaVencimiento || item.fecha_vencimiento || '';
+
+      const sufijo = nActivos > 1
+        ? ` <span style="color:#6b7280;font-size:.78rem;">(${nActivos} lotes)</span>`
+        : '';
+
+      return `
+        <td>${item.nombre || ''}</td>
+        <td>${item.codigo || ''}</td>
+        <td>${item.precio != null ? formatearPrecio(item.precio) : ''}</td>
+        <td>${item.cantidad || 0}</td>
+        <td>${loteMostrar ? `<span class="badge-lote">${loteMostrar}</span>${sufijo}` : '<span style="color:#9ca3af">Sin lote</span>'}</td>
+        <td>${venceMostrar || ''}</td>
+        <td>${loteMostrar ? badgeLote(loteMostrar, venceMostrar) : '<span style="color:#9ca3af">—</span>'}</td>
+        <td>
+          <button class="boton editar" onclick="editItem('productos', ${index})">Editar</button>
+          <button class="boton eliminar" onclick="eliminarFila('productos', ${index})">Eliminar</button>
+        </td>`;
     }
 
-    mostrarMensaje('successProductos', '✅ Productos guardados correctamente.');
-  } catch (err) {
-    console.error('💥 Error al guardar:', err);
-    mostrarMensaje('errorProductos', '❌ Error al guardar los productos.');
-  }
-}
+    case 'usuarios':
+      return `
+        <td>${item.cedula || ''}</td>
+        <td>${item.nombre || ''}</td>
+        <td>${item.apellido || ''}</td>
+        <td>${item.correo || ''}</td>
+        <td>${item.rol || ''}</td>
+        <td>
+          <button class="boton editar" onclick="editItem('usuarios', ${index})">Editar</button>
+          <button class="boton eliminar" onclick="eliminarFila('usuarios', ${index})">Eliminar</button>
+        </td>`;
 
-function mostrarMensaje(id, mensaje) {
-  const el = document.getElementById(id);
-  el.textContent = mensaje;
-  setTimeout(() => (el.textContent = ''), 3000);
-}
+    case 'proveedores':
+      return `
+        <td>${item.nombre||''}</td>
+        <td>${item.contacto||''}</td>
+        <td>${item.producto||''}</td>
+        <td>
+          <button class="boton editar" onclick="editItem('proveedores', ${index})">Editar</button>
+          <button class="boton eliminar" onclick="eliminarFila('proveedores', ${index})">Eliminar</button>
+        </td>`;
 
-      function agregarItem(section, placeholders, required) {
-            const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
-            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
-            const row = tbody.insertRow();
-            let cells = '<td>';
-            for (let i = 0; i < placeholders.length; i++) {
-                if (section === 'inventario' && i === 0) {
-                    cells += `<select>${productos.map(p => `<option value="${p.nombre}">${p.nombre}</option>`).join('')}</select>`;
-                } else {
-                    cells += `<input type="${(section === 'productos' && i === 3) ? 'number' : (section === 'productos' && i === 4) ? 'date' : (i === 2 || i === placeholders.length - 1) ? 'number' : i === 3 ? 'date' : 'text'}" placeholder="${placeholders[i]}" ${required[i] ? 'required' : ''} oninput="validateInput(this, '${(section === 'productos' && i === 3) ? 'number' : (section === 'productos' && i === 4) ? 'text' : (i === 2 || i === placeholders.length - 1) ? 'number' : 'text'}')">`;
-                }
-                if (i < placeholders.length - 1) cells += '</td><td>';
-            }
-            cells += `</td><td><button class="boton guardar" onclick="saveNewItem('${section}', this)">Guardar</button></td>`;
-            row.innerHTML = cells;
+    case 'ventas':
+      return `
+        <td>${item.producto||''}</td>
+        <td>${item.cantidad||0}</td>
+        <td>${item.total!=null? money(item.total): ''}</td>
+        <td>${item.fecha||''}</td>
+        <td><button class="boton eliminar" onclick="eliminarFila('ventas', ${index})">Eliminar</button></td>`;
 
-        }
-         function saveNewItem(section, button) {
-            const row = button.parentNode.parentNode;
-            const inputs = row.getElementsByTagName('input');
-            const selects = row.getElementsByTagName('select');
-            const error = document.getElementById(`error${section.charAt(0).toUpperCase() + section.slice(1)}`);
-            const success = document.getElementById(`success${section.charAt(0).toUpperCase() + section.slice(1)}`);
-            error.style.display = 'none';
-            success.style.display = 'none';
+    case 'inventario': {
+      const lf = loteFEFODeProducto(item.id);
+      const nActivos = conteoLotesActivos(item.id);
 
-            let item = {};
-            switch (section) {
-                case 'productos':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value || !inputs[4].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    if (productos.some(p => p.codigo === inputs[1].value)) {
-                        error.textContent = 'El código ya existe. Use un código único.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item = { nombre: inputs[0].value, codigo: inputs[1].value, precio: inputs[2].value, cantidad: inputs[3].value, fechaVencimiento: inputs[4].value };
-                    break;
-                case 'ventas':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item = { producto: inputs[0].value, cantidad: inputs[1].value, total: inputs[2].value, fecha: inputs[3].value };
-                    break;
-                case 'usuarios':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item = { nombre: inputs[0].value, correo: inputs[1].value, rol: inputs[2].value };
-                    break;
-                case 'proveedores':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item = { nombre: inputs[0].value, contacto: inputs[1].value, producto: inputs[2].value };
-                    break;
-                case 'inventario':
-                    if (!selects[0].value || !inputs[0].value) {
-                        error.textContent = 'Producto y cantidad son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    const product = productos.find(p => p.nombre === selects[0].value);
-                    const totalValue = product ? (parseInt(inputs[0].value) * parseFloat(product.precio)).toFixed(2) : inputs[1].value;
-                    item = { producto: selects[0].value, cantidad: inputs[0].value, valor: totalValue };
-                    break;
-            }
-            window[section].push(item);
-            guardarDatos(section);
-            success.textContent = 'Registro agregado exitosamente.';
-            success.style.display = 'block';
-            setTimeout(() => success.style.display = 'none', 3000);
-        }
+      const loteMostrar  = (lf?.numero_lote || item.lote || '').trim();
+      const venceMostrar = lf?.fecha_vencimiento || item.fechaVencimiento || item.fecha_vencimiento || '';
 
-        function updateInventarioTotal(select) {
-            const row = select.parentNode.parentNode;
-            const inputs = row.getElementsByTagName('input');
-            const product = productos.find(p => p.nombre === select.value);
-            if (product && inputs[0].value) {
-                inputs[1].value = (parseInt(inputs[0].value) * parseFloat(product.precio)).toFixed(2);
-            }
-        }
+      const sufijo = nActivos > 1
+        ? ` <span style="color:#6b7280;font-size:.78rem;">(${nActivos} lotes)</span>`
+        : '';
 
-        function editItem(section, index) {
-            const tableId = `tabla${section.charAt(0).toUpperCase() + section.slice(1)}`;
-            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
-            const row = tbody.rows[index];
-            const item = window[section][index];
-            let cells = '<td>';
-            const placeholders = Object.keys(item);
-            if (section === 'inventario') {
-                cells += `<select>${productos.map(p => `<option value="${p.nombre}" ${p.nombre === item.producto ? 'selected' : ''}>${p.nombre}</option>`).join('')}</select>`;
-                cells += '</td><td>';
-                cells += `<input type="number" value="${item.cantidad}" oninput="validateInput(this, 'number')">`;
-                cells += '</td><td>';
-                cells += `<input type="number" value="${item.valor}" oninput="validateInput(this, 'number')">`;
-            } else {
-                for (let key of placeholders) {
-                    cells += `<input type="${(section === 'productos' && key === 'cantidad') ? 'number' : (section === 'productos' && key === 'fechaVencimiento') ? 'date' : (key === 'precio' || key === 'total' || key === 'valor') ? 'number' : key === 'fecha' ? 'date' : 'text'}" value="${item[key] || ''}" oninput="validateInput(this, '${(section === 'productos' && key === 'cantidad') ? 'number' : (section === 'productos' && key === 'fechaVencimiento') ? 'text' : (key === 'precio' || key === 'total' || key === 'valor') ? 'number' : 'text'}')">`;
-                    cells += '</td><td>';
-                }
-            }
-            cells += `</td><td><button class="boton guardar" onclick="saveEdit('${section}', ${index}, this)">Guardar</button></td>`;
-            row.innerHTML = cells;
-        }
-
-        function saveEdit(section, index, button) {
-            const row = button.parentNode.parentNode;
-            const inputs = row.getElementsByTagName('input');
-            const selects = row.getElementsByTagName('select');
-            const error = document.getElementById(`error${section.charAt(0).toUpperCase() + section.slice(1)}`);
-            const success = document.getElementById(`success${section.charAt(0).toUpperCase() + section.slice(1)}`);
-            error.style.display = 'none';
-            success.style.display = 'none';
-
-            let item = window[section][index];
-            switch (section) {
-                case 'productos':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value || !inputs[4].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    if (productos.some((p, idx) => p.codigo === inputs[1].value && idx !== index)) {
-                        error.textContent = 'El código ya existe. Use un código único.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item.nombre = inputs[0].value;
-                    item.codigo = inputs[1].value;
-                    item.precio = inputs[2].value;
-                    item.cantidad = inputs[3].value;
-                    item.fechaVencimiento = inputs[4].value;
-                    break;
-                case 'ventas':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value || !inputs[3].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item.producto = inputs[0].value;
-                    item.cantidad = inputs[1].value;
-                    item.total = inputs[2].value;
-                    item.fecha = inputs[3].value;
-                    break;
-                case 'usuarios':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item.nombre = inputs[0].value;
-                    item.correo = inputs[1].value;
-                    item.rol = inputs[2].value;
-                    break;
-                case 'proveedores':
-                    if (!inputs[0].value || !inputs[1].value || !inputs[2].value) {
-                        error.textContent = 'Todos los campos son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    item.nombre = inputs[0].value;
-                    item.contacto = inputs[1].value;
-                    item.producto = inputs[2].value;
-                    break;
-                case 'inventario':
-                    if (!selects[0].value || !inputs[0].value) {
-                        error.textContent = 'Producto y cantidad son obligatorios.';
-                        error.style.display = 'block';
-                        return;
-                    }
-                    const product = productos.find(p => p.nombre === selects[0].value);
-                    const totalValue = product ? (parseInt(inputs[0].value) * parseFloat(product.precio)).toFixed(2) : inputs[1].value;
-                    item.producto = selects[0].value;
-                    item.cantidad = inputs[0].value;
-                    item.valor = totalValue;
-                    break;
-            }
-            guardarDatos(section);
-            success.textContent = 'Registro actualizado exitosamente.';
-            success.style.display = 'block';
-            setTimeout(() => success.style.display = 'none', 3000);
-        }
-
-        function eliminarFila(section, index) {
-            if (confirm('¿Estás seguro de eliminar este registro?')) {
-                window[section].splice(index, 1);
-                guardarDatos(section);
-                const success = document.getElementById(`success${section.charAt(0).toUpperCase() + section.slice(1)}`);
-                success.textContent = 'Registro eliminado exitosamente.';
-                success.style.display = 'block';
-                setTimeout(() => success.style.display = 'none', 3000);
-            }
-        }
-
-
-        function filterTable(section) {
-            const searchValue = document.getElementById(`search${section.charAt(0).toUpperCase() + section.slice(1)}`).value.toLowerCase();
-            const tbody = document.getElementById(`tabla${section.charAt(0).toUpperCase() + section.slice(1)}`).getElementsByTagName('tbody')[0];
-            tbody.innerHTML = '';
-            let data = window[section].filter(item => {
-                return Object.values(item).some(val => val.toString().toLowerCase().includes(searchValue));
-            });
-            data.forEach((item, index) => {
-                const row = tbody.insertRow();
-                row.innerHTML = getRowHtml(section, item, index);
-                if ((section === 'productos' || section === 'inventario') && parseInt(item.cantidad) < 10) {
-                    row.classList.add('low-stock');
-                }
-            });
-        }
-
-        function globalFilter() {
-            const searchValue = document.getElementById('globalSearch').value.toLowerCase();
-            ['productos', 'ventas', 'usuarios', 'proveedores', 'inventario'].forEach(section => {
-                const tbody = document.getElementById(`tabla${section.charAt(0).toUpperCase() + section.slice(1)}`).getElementsByTagName('tbody')[0];
-                tbody.innerHTML = '';
-                let data = window[section].filter(item => {
-                    return Object.values(item).some(val => val.toString().toLowerCase().includes(searchValue));
-                });
-                data.forEach((item, index) => {
-                    const row = tbody.insertRow();
-                    row.innerHTML = getRowHtml(section, item, index);
-                    if ((section === 'productos' || section === 'inventario') && parseInt(item.cantidad) < 10) {
-                        row.classList.add('low-stock');
-                    }
-                });
-            });
-        }
-
-        function getRowHtml(section, item, index) {
-            let cells = '';
-            switch (section) {
-                case 'productos':
-                    cells = `
-                        <td>${item.nombre}</td>
-                        <td>${item.codigo}</td>
-                        <td>${item.precio ? '$' + item.precio : ''}</td>
-                        <td>${item.cantidad}</td>
-                        <td>${item.fechaVencimiento}</td>
-                        <td>
-                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
-                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
-                        </td>
-                    `;
-                    break;
-                case 'ventas':
-                    cells = `
-                        <td>${item.producto}</td>
-                        <td>${item.cantidad}</td>
-                        <td>${item.total ? '$' + item.total : ''}</td>
-                        <td>${item.fecha}</td>
-                        <td>
-                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
-                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
-                        </td>
-                    `;
-                    break;
-                case 'usuarios':
-                    cells = `
-                        <td>${item.nombre}</td>
-                        <td>${item.correo}</td>
-                        <td>${item.rol}</td>
-                        <td>
-                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
-                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
-                        </td>
-                    `;
-                    break;
-                case 'proveedores':
-                    cells = `
-                        <td>${item.nombre}</td>
-                        <td>${item.contacto}</td>
-                        <td>${item.producto}</td>
-                        <td>
-                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
-                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
-                        </td>
-                    `;
-                    break;
-                case 'inventario':
-                    cells = `
-                        <td>${item.producto}</td>
-                        <td>${item.cantidad}</td>
-                        <td>${item.valor ? '$' + item.valor : ''}</td>
-                        <td>
-                            <button class="boton editar" onclick="editItem('${section}', ${index})">Editar</button>
-                            <button class="boton eliminar" onclick="eliminarFila('${section}', ${index})">Eliminar</button>
-                        </td>
-                    `;
-                    break;
-            }
-            return cells;
-        }
-
-
-    </script>
-    <script>
-    // Datos simulados del reporte
-    const datosReporte =[];
-    
-
-       
-    
-        function generarReporte() {
-            const lowStockProductos = productos.filter(p => parseInt(p.cantidad) < 10);
-            const lowStockInventario = inventario.filter(i => parseInt(i.cantidad) < 10);
-            const totalSalesRevenue = ventas.reduce((sum, v) => sum + parseFloat(v.total || 0), 0).toFixed(2);
-            document.getElementById('reporteResultado').innerHTML = `
-                <h3>Reporte General (${new Date().toLocaleString()})</h3>
-                <ul>
-                    <li>Productos: ${productos.length} registros</li>
-                    <li>Ventas: ${ventas.length} registros (Total ingresos: $${totalSalesRevenue})</li>
-                    <li>Usuarios: ${usuarios.length} registros</li>
-                    <li>Proveedores: ${proveedores.length} registros</li>
-                    <li>Inventario: ${inventario.length} registros</li>
-                </ul>
-                <h4>Productos con Bajo Stock:</h4>
-                <ul>
-                    ${lowStockProductos.length ? lowStockProductos.map(p => `<li>${p.nombre}: ${p.cantidad} unidades</li>`).join('') : '<li>Ninguno</li>'}
-                </ul>
-                <h4>Inventario con Bajo Stock:</h4>
-                <ul>
-                    ${lowStockInventario.length ? lowStockInventario.map(i => `<li>${i.producto}: ${i.cantidad} unidades</li>`).join('') : '<li>Ninguno</li>'}
-                </ul>
-            `;
-        }
-
-function exportData(tipo) {
-  if (!Array.isArray(datosReporte) || !datosReporte.length) {
-    alert("No hay datos para exportar");
-    return;
-  }
-
-  if (tipo === 'json') {
-    const blob = new Blob([JSON.stringify(datosReporte, null, 2)], { type: "application/json" });
-    descargarArchivo(blob, "reporte.json");
-  } else if (tipo === 'csv') {
-    const encabezado = Object.keys(datosReporte[0]).join(",") + "\n";
-    const filas = datosReporte.map(obj => Object.values(obj).join(",")).join("\n");
-    const blob = new Blob([encabezado + filas], { type: "text/csv" });
-    descargarArchivo(blob, "reporte.csv");
-  } else if (tipo === 'pdf') {
-    exportarPDF();
-  } else {
-    alert("Formato de exportación no soportado");
-  }
-}
-
-function descargarArchivo(blob, nombreArchivo) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = nombreArchivo;
-  document.body.appendChild(link); // Para Firefox
-  link.click();
-  document.body.removeChild(link);
-}
-
-async function exportarPDF() {
-  const { jsPDF } = window.jspdf;  // Accede a jsPDF desde el objeto global
-
-  const doc = new jsPDF();
-
-  doc.setFontSize(14);
-  doc.text("Reporte de Productos", 10, 10);
-
-  let y = 20;
-  datosReporte.forEach((item, i) => {
-    if (y > 280) {
-      doc.addPage();
-      y = 20;
+      return `
+        <td>${item.producto || ''}</td>
+        <td>${item.codigo || ''}</td>
+        <td>${loteMostrar ? `<span class="badge-lote">${loteMostrar}</span>${sufijo}` : '<span style="color:#9ca3af">—</span>'}</td>
+        <td>${item.stock || 0}</td>
+        <td>${venceMostrar || ''}</td>
+        <td>${loteMostrar ? badgeLote(loteMostrar, venceMostrar) : '<span style="color:#9ca3af">—</span>'}</td>`;
     }
-    doc.text(`Producto: ${item.producto}, Cantidad: ${item.cantidad}, Precio: $${item.precio}`, 10, y);
-    y += 10;
-  });
-
-  doc.save("reporte.pdf");
+  }
+  return '';
+}
+function loteFEFODeProducto(productoId){
+  const arr = (lotes || [])
+    .filter(l => Number(l.producto_id)===Number(productoId) && Number(l.cantidad_actual||0)>0)
+    .sort((a,b) =>
+      String(a.fecha_vencimiento || '9999-12-31').localeCompare(String(b.fecha_vencimiento || '9999-12-31')) ||
+      (Number(a.id) - Number(b.id))
+    );
+  return arr[0] || null;
 }
 
+function conteoLotesActivos(productoId){
+  return (lotes || []).filter(l => Number(l.producto_id)===Number(productoId) && Number(l.cantidad_actual||0)>0).length;
+}
 
+  function updateTable(section){
+    const table = document.getElementById(`tabla${section.charAt(0).toUpperCase()+section.slice(1)}`);
+    if(!table) return;
+    const tbody = table.querySelector('tbody');
+    if(!tbody) return;
 
+    tbody.innerHTML = '';
+    const data = dataOf(section);
+    let lowStockItems = [];
 
-        window.onload = () => {
-            updateTable('productos');
-            updateTable('ventas');
-            updateTable('usuarios');
-            updateTable('proveedores');
-            updateTable('inventario');
-            showSection('productos');
-        };
+    data.forEach((item,index)=>{
+      const tr = tbody.insertRow();
+      tr.dataset.index = index;
+      if (item && item.id != null) tr.dataset.id = item.id;
+      tr.innerHTML = getRowHtml(section, item, index);
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const nombre = localStorage.getItem('nombreUsuario');
-    const rol = localStorage.getItem('rolUsuario');
+      const qty = section === 'inventario' ? parseInt(item.stock) : parseInt(item.cantidad);
+      if ((section === 'productos' || section === 'inventario') && !isNaN(qty) && qty < 10) {
+        tr.classList.add('low-stock');
+        if (section === 'inventario') lowStockItems.push({ nombre: item.producto || item.nombre || 'Sin nombre', stock: qty });
+      }
+    });
 
-    if (!nombre) {
-      // Si no hay nombre guardado, redirigir al login
-      window.location.href = 'index.html';
+    if (section === 'inventario') {
+      const alertBox = document.getElementById('errorInventario');
+      if (alertBox) {
+        if (lowStockItems.length) {
+          const lista = lowStockItems.slice(0,5).map(p=>`${p.nombre} (${p.stock})`).join(', ');
+          alertBox.textContent = lowStockItems.length === 1
+            ? `⚠️ Producto con stock bajo: ${lista}.`
+            : `⚠️ Hay ${lowStockItems.length} productos con stock bajo: ${lista}.`;
+          alertBox.style.display = 'block';
+        } else {
+          alertBox.style.display = 'none';
+        }
+      }
+    }
+  }
+
+  /* ===== CARGAS DESDE API ===== */
+  async function safeGet(url){
+    const r = await fetch(url, {credentials:'include'});
+    let json = {}; try{ json = await r.json(); }catch{}
+    if(!r.ok) throw new Error(json.message || `Error ${r.status} ${r.statusText}`);
+    return Array.isArray(json) ? json : (json.items || []);
+  }
+
+  async function cargarProductos(){
+    try{
+      productos = await safeGet(`${API_BASE}/productos`);
+      updateTable('productos');
+      updateTable('inventario');
+      if($('#ventas').classList.contains('active')) initVentaUI();
+    }catch(e){ showErr('Productos',e); }
+  }
+  async function cargarUsuarios(){
+  try{
+    const data = await safeGet(`${API_BASE}/users`);
+
+    usuarios = (Array.isArray(data) ? data : []).map(u => ({
+      ...u,
+      id: u.id ?? u.id_usuario ?? u.Id ?? u.cedula ?? null,
+      cedula: u.cedula ?? '',
+      nombre: u.nombre ?? '',
+      apellido: u.apellido ?? '',
+      correo: u.correo ?? u.email ?? '',
+      rol: (u.rol ?? 'empleado').toString().toLowerCase()
+    }));
+
+    updateTable('usuarios');
+  }catch(e){
+    showErr('Usuarios', e);
+  }
+}
+  async function cargarProveedores(){ try{ proveedores = await safeGet(`${API_BASE}/suppliers`); updateTable('proveedores'); }catch(e){ showErr('Proveedores',e); } }
+  async function cargarVentas(){ try{ ventas = await safeGet(`${API_BASE}/sales`); }catch(e){ showErr('Ventas',e); } }
+  async function cargarMovimientosInventario(){
+    try{ movimientosInventario = await safeGet(`${API_BASE}/inventario/movimientos`); }
+    catch(e){ console.error('[Movimientos]',e); }
+  }
+  async function cargarAuditoria(){
+    try{ auditoria = await safeGet(`${API_BASE}/auditoria`); }
+    catch(e){ console.error('[Auditoria]',e); }
+  }
+
+  // 🆕 Cargar lotes desde el backend
+  async function cargarLotes(){
+    try{ lotes = await safeGet(`${API_BASE}/lotes`); }
+    catch(e){ console.error('[Lotes]',e); lotes = []; }
+  }
+
+  function showErr(seccion,e){
+    console.error(`[${seccion}]`,e);
+    const el = document.getElementById(`error${seccion}`);
+    if(el){ el.textContent = e.message || 'Error cargando datos'; el.style.display = 'block'; }
+  }
+
+  /* ===== AGREGAR FILAS MANUALES ===== */
+  function agregarProducto(){
+    const inp = document.getElementById('searchProductos');
+    if (inp) inp.value = '';
+    const tb = document.querySelector('#tablaProductos tbody');
+    const tr = tb.insertRow(0);
+    tr.dataset.new = "1";
+    tr.dataset.id = "";
+    tr.innerHTML = `
+      <td><input type="text" placeholder="Nombre"></td>
+      <td><input type="text" placeholder="Código"></td>
+      <td><input type="number" placeholder="Precio" min="0" step="0.01"></td>
+      <td><input type="number" placeholder="Cantidad" min="0"></td>
+      <td><input type="text" placeholder="Ej: LOT-2025-01" title="Número de lote"></td>
+      <td><input type="date"></td>
+      <td>—</td>
+      <td><button class="boton eliminar" onclick="this.closest('tr').remove(); reindexProductosTable();">Eliminar</button></td>`;
+    reindexProductosTable();
+  }
+
+  function reindexProductosTable(){
+    const rows = document.querySelectorAll('#tablaProductos tbody tr');
+    rows.forEach((tr,i) => {
+      tr.querySelectorAll('[onclick*="eliminarFila"]').forEach(btn => {
+        btn.setAttribute('onclick', `eliminarFila('productos', ${i})`);
+      });
+      tr.querySelectorAll('[onclick*="editItem"]').forEach(btn => {
+        btn.setAttribute('onclick', `editItem('productos', ${i})`);
+      });
+    });
+  }
+
+  function agregarUsuario(){
+    const tb = document.querySelector('#tablaUsuarios tbody');
+    if (!tb) return;
+    const tr = tb.insertRow(0);
+    tr.innerHTML = `
+      <td><input type="text" placeholder="Cédula"></td>
+      <td><input type="text" placeholder="Nombre"></td>
+      <td><input type="text" placeholder="Apellido"></td>
+      <td><input type="email" placeholder="Correo"></td>
+      <td>
+        <select><option value="empleado">empleado</option><option value="admin">admin</option></select>
+      </td>
+      <td><button class="boton eliminar" onclick="this.closest('tr').remove()">Eliminar</button></td>`;
+  }
+
+  function agregarProveedor(){
+    const tb = $('#tablaProveedores tbody'); const tr = tb.insertRow(0);
+    tr.innerHTML = `
+      <td><input type="text" placeholder="Nombre"></td>
+      <td><input type="text" placeholder="Contacto"></td>
+      <td><input type="text" placeholder="Producto Principal"></td>
+      <td><button class="boton eliminar" onclick="this.closest('tr').remove()">Eliminar</button></td>`;
+  }
+
+  /* ===== EDICIÓN EN LÍNEA ===== */
+  function editItem(section, index){
+    const tableId = `tabla${section.charAt(0).toUpperCase()+section.slice(1)}`;
+    const tbody = document.getElementById(tableId)?.querySelector('tbody');
+    if (!tbody) return;
+    const row  = tbody.rows[index];
+    const item = dataOf(section)[index] || {};
+
+    if (section === 'inventario') {
+      row.innerHTML = `
+        <td>${item.producto || ''}</td>
+        <td>${item.codigo || ''}</td>
+        <td><input type="text" value="${item.lote || ''}" placeholder="Lote"></td>
+        <td><input type="number" min="0" value="${item.stock || 0}"></td>
+        <td><input type="date" value="${item.fechaVencimiento || ''}"></td>
+        <td>
+          <button class="boton guardar" onclick="saveEdit('inventario', ${index}, this)">Guardar</button>
+        </td>`;
       return;
     }
 
-    // Mostrar mensaje dependiendo del rol
-    let mensaje = '';
-    if (rol == 1) {
-      mensaje = `👋Bienvenido administrador ${nombre}`;
-    } else {
-      mensaje = `👋Bienvenido ${nombre}`;
+    if (section === 'productos') {
+      row.innerHTML = `
+        <td><input type="text" value="${item.nombre || ''}"></td>
+        <td><input type="text" value="${item.codigo || ''}"></td>
+        <td><input type="number" min="0" step="0.01" value="${item.precio ?? ''}"></td>
+        <td><input type="number" min="0" step="1" value="${item.cantidad ?? 0}"></td>
+        <td><input type="text" value="${item.lote || ''}" placeholder="Lote"></td>
+        <td><input type="date" value="${item.fechaVencimiento || ''}"></td>
+        <td>—</td>
+        <td><button class="boton eliminar" onclick="eliminarFila('productos', ${index})">Eliminar</button></td>`;
+      return;
     }
 
-    document.getElementById('mensajeBienvenida').innerHTML = mensaje;
+    if (section === 'usuarios') {
+      row.innerHTML = `
+        <td><input type="text"  value="${item.cedula || ''}"></td>
+        <td><input type="text"  value="${item.nombre || ''}"></td>
+        <td><input type="text"  value="${item.apellido || ''}"></td>
+        <td><input type="email" value="${item.correo || ''}"></td>
+        <td>
+          <select>
+            <option value="empleado" ${item.rol === 'empleado' ? 'selected' : ''}>empleado</option>
+            <option value="admin"    ${item.rol === 'admin'    ? 'selected' : ''}>admin</option>
+          </select>
+        </td>
+        <td>
+          <small style="display:block;font-size:0.78rem;color:#555;">Se guarda con "Guardar Usuarios"</small>
+          <button class="boton eliminar" onclick="eliminarFila('usuarios', ${index})">Eliminar</button>
+        </td>`;
+      return;
+    }
+
+    if (section === 'proveedores') {
+      row.innerHTML = `
+        <td><input type="text" value="${item.nombre   || ''}"></td>
+        <td><input type="text" value="${item.contacto || ''}"></td>
+        <td><input type="text" value="${item.producto || ''}"></td>
+        <td><button class="boton eliminar" onclick="eliminarFila('proveedores', ${index})">Eliminar</button></td>`;
+      return;
+    }
+  }
+
+  async function saveEdit(section, index, btn){
+    const row    = btn.closest('tr');
+    const inputs = row.querySelectorAll('input');
+    const list   = dataOf(section);
+    const base   = list[index];
+    if(!base) return;
+
+    try{
+      if (section === 'inventario') {
+  if (inputs.length < 3) throw new Error('Campos incompletos');
+
+  const loteVal       = inputs[0].value.trim();
+  const nuevaCantidad = Number(inputs[1].value);
+  const nuevaFecha    = inputs[2].value || null;
+
+  if (!Number.isInteger(nuevaCantidad) || nuevaCantidad < 0) {
+    throw new Error('La cantidad debe ser un entero mayor o igual que 0.');
+  }
+
+  const invItem = inventarioViewData()[index];
+  const prod    = (productos || []).find(p => p.id === invItem.id);
+  if (!prod) throw new Error('Producto no encontrado.');
+
+  const payload = {
+    nombre: prod.nombre,
+    codigo: prod.codigo,
+    precio: prod.precio,
+    cantidad: nuevaCantidad,
+    lote: loteVal || null,
+    fechaVencimiento: nuevaFecha,
+    origen: 'inventario',
+    omitirAuditoria: true
+  };
+
+  const resp = await fetch(`${API_BASE}/productos/${prod.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(payload)
   });
-</script>
+
+  let data = {};
+  try { data = await resp.json(); } catch (_) {}
+
+  if (!resp.ok) {
+    throw new Error(data.message || 'Error actualizando inventario.');
+  }
+
+  await cargarProductos();
+  await cargarLotes();
+  updateTable('inventario');
+  okMsg('Inventario','Inventario actualizado.');
+  return;
+}
+
+if (section === 'usuarios') {
+  const payload = {
+    cedula: String(inputs[0].value || '').trim(),
+    nombre: String(inputs[1].value || '').trim(),
+    apellido: String(inputs[2].value || '').trim(),
+    correo: String(inputs[3].value || '').trim(),
+    rol: String(row.querySelector('select')?.value || 'empleado').trim().toLowerCase()
+  };
+
+  if (!payload.cedula || !payload.nombre || !payload.apellido || !payload.correo || !payload.rol) {
+    throw new Error('Todos los campos del usuario son obligatorios.');
+  }
+
+  const idUsuario = base.id ?? base.id_usuario ?? base.Id ?? base.cedula;
+  if (!idUsuario) throw new Error('No se encontró el identificador del usuario.');
+
+  const resp = await fetch(`${API_BASE}/users/${encodeURIComponent(idUsuario)}`, {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    credentials:'include',
+    body: JSON.stringify(payload)
+  });
+
+  let data = {};
+  try { data = await resp.json(); } catch (_) {}
+
+  if (!resp.ok) {
+    throw new Error(data.message || 'Error actualizando usuario.');
+  }
+
+  await cargarUsuarios();
+  updateTable('usuarios');
+  okMsg('Usuarios','Cambios guardados.');
+  return;
+}
+    }catch(e){ errMsg(section, e.message||'Error guardando'); }
+  }
+
+  function okMsg(section, msg) {
+    const ok = $(`#success${section}`);
+    const err = $(`#error${section}`);
+    if (err) err.style.display = 'none';
+    if (ok) { ok.textContent = msg; ok.style.display = 'block'; setTimeout(()=>ok.style.display='none', 4000); }
+  }
+  function errMsg(section, msg) {
+    const err = $(`#error${section}`);
+    const ok  = $(`#success${section}`);
+    if (ok) ok.style.display = 'none';
+    if (err) {
+      err.textContent = msg; err.style.display = 'block';
+      clearTimeout(err._hideTimer);
+      err._hideTimer = setTimeout(()=>err.style.display='none', 6000);
+    }
+  }
+
+  /* ===== GUARDAR NUEVAS FILAS ===== */
+  function leerFilasEditadas(section, columns){
+    const tbody = document
+      .getElementById(`tabla${section.charAt(0).toUpperCase()+section.slice(1)}`)
+      ?.querySelector('tbody');
+    if(!tbody) return [];
+    const filas = Array.from(tbody.querySelectorAll('tr'));
+    const out = [];
+    filas.forEach((tr)=>{
+      if(!tr.querySelector('input,select')) return;
+      const tds = tr.querySelectorAll('td');
+      const obj = {};
+      columns.forEach((col,i)=>{
+        const input = tds[i]?.querySelector('input,select');
+        obj[col] = input ? input.value : '';
+      });
+      const rowId = tr.dataset.id;
+      if (rowId) obj.id = Number(rowId);
+      out.push(obj);
+    });
+    return out;
+  }
+
+  async function guardarDatos(section) {
+  try {
+    if (section === 'productos') {
+      const items = leerFilasEditadas('productos', ['nombre','codigo','precio','cantidad','lote','fechaVencimiento']);
+      if (!items.length) { alert('No hay cambios o filas nuevas.'); return; }
+
+      const errores = [];
+      const fechaRegex = /^\d{4}-\d{2}-\d{2}$/;
+      const hoy = new Date();
+      const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
+
+      for (const it of items) {
+        const etiqueta = it.nombre || it.codigo || 'producto sin nombre';
+
+        if (
+          !String(it.nombre || '').trim() ||
+          !String(it.codigo || '').trim() ||
+          !String(it.lote || '').trim() ||
+          !String(it.fechaVencimiento || '').trim() ||
+          it.precio === '' || it.precio === null || it.precio === undefined ||
+          it.cantidad === '' || it.cantidad === null || it.cantidad === undefined
+        ) {
+          errores.push(`Todos los campos son obligatorios para "${etiqueta}".`);
+          continue;
+        }
+
+        const precioNum = Number(it.precio);
+        const cantNum   = Number(it.cantidad);
+
+        if (!Number.isFinite(precioNum) || precioNum <= 0)
+          errores.push(`El precio de "${etiqueta}" debe ser > 0.`);
+
+        if (!Number.isInteger(cantNum) || cantNum < 0)
+          errores.push(`La cantidad de "${etiqueta}" debe ser entero ≥ 0.`);
+
+        if (!fechaRegex.test(it.fechaVencimiento))
+          errores.push(`La fecha de vencimiento de "${etiqueta}" debe ser AAAA-MM-DD.`);
+        else if (it.fechaVencimiento < hoyStr)
+          errores.push(`La fecha de vencimiento de "${etiqueta}" no puede estar en el pasado.`);
+      }
+
+      if (errores.length) { errMsg('Productos', errores[0]); return; }
+
+      for (const it of items) {
+        const payload = {
+          nombre: String(it.nombre || '').trim(),
+          codigo: String(it.codigo || '').trim(),
+          precio: Number(it.precio) || 0,
+          cantidad: Number(it.cantidad) || 0,
+          lote: String(it.lote || '').trim(),
+          fecha_vencimiento: it.fechaVencimiento || null
+        };
+
+        const url    = it.id ? `${API_BASE}/productos/${it.id}` : `${API_BASE}/productos`;
+        const method = it.id ? 'PUT' : 'POST';
+
+        const resp = await fetch(url, {
+          method,
+          headers:{'Content-Type':'application/json'},
+          credentials:'include',
+          body: JSON.stringify(payload)
+        });
+
+        let data = {};
+        try { data = await resp.json(); } catch (_) {}
+
+        if (!resp.ok) {
+          errMsg('Productos', data.message || 'Error al guardar en el servidor.');
+          return;
+        }
+      }
+
+      await cargarProductos();
+      await cargarLotes();
+      updateTable('productos');
+      updateTable('inventario');
+
+      okMsg('Productos','Datos guardados.');
+      return;
+    }
+
+if (section === 'usuarios') {
+  const items = leerFilasEditadas('usuarios', ['cedula','nombre','apellido','correo','rol']);
+  if (!items.length) { alert('No hay cambios o filas nuevas.'); return; }
+
+  for (const it of items) {
+    const payload = {
+      cedula: String(it.cedula || '').trim(),
+      nombre: String(it.nombre || '').trim(),
+      apellido: String(it.apellido || '').trim(),
+      correo: String(it.correo || '').trim(),
+      rol: String(it.rol || 'empleado').trim().toLowerCase()
+    };
+
+    const url = it.id ? `${API_BASE}/users/${it.id}` : `${API_BASE}/users`;
+    const method = it.id ? 'PUT' : 'POST';
+
+    const resp = await fetch(url, {
+      method,
+      headers:{'Content-Type':'application/json'},
+      credentials:'include',
+      body: JSON.stringify(payload)
+    });
+
+    let data = {};
+    try { data = await resp.json(); } catch (_) {}
+
+    if (!resp.ok) {
+      errMsg('Usuarios', data.message || 'Error guardando usuario en el servidor.');
+      return;
+    }
+  }
+
+  await cargarUsuarios();
+  okMsg('Usuarios','Datos guardados.');
+  return;
+}
+    if (section === 'proveedores') {
+      const items = leerFilasEditadas('proveedores', ['nombre','contacto','producto']);
+      if (!items.length) { alert('No hay cambios o filas nuevas.'); return; }
+      for (const it of items) {
+        const url    = it.id ? `${API_BASE}/suppliers/${it.id}` : `${API_BASE}/suppliers`;
+        const method = it.id ? 'PUT' : 'POST';
+        await fetch(url, { method, headers:{'Content-Type':'application/json'}, credentials:'include', body: JSON.stringify(it) });
+      }
+      await cargarProveedores();
+      okMsg('Proveedores','Datos guardados.');
+      return;
+    }
+
+  } catch (e) {
+    console.error(e);
+    errMsg(section.charAt(0).toUpperCase()+section.slice(1), e.message || 'Error guardando');
+  }
+}
+
+  async function eliminarFila(section, index) {
+  if (!confirm('¿Eliminar este registro?')) return;
+
+  try {
+    if (section === 'inventario') {
+      const item = inventarioViewData()[index];
+      if (item?.id) {
+        const resp = await fetch(`${API_BASE}/productos/${encodeURIComponent(item.id)}`, {
+          method:'DELETE',
+          credentials:'include'
+        });
+
+        let data = {};
+        try { data = await resp.json(); } catch (_) {}
+
+        if (!resp.ok) throw new Error(data.message || 'Error eliminando producto.');
+      }
+
+      await cargarProductos();
+      updateTable('inventario');
+      okMsg('Inventario','Producto eliminado.');
+      return;
+    }
+
+    const list = dataOf(section);
+    const item = list[index];
+    if (!item) throw new Error('Registro no encontrado.');
+
+    const base = {
+      productos:'/productos',
+      ventas:'/sales',
+      usuarios:'/users',
+      proveedores:'/suppliers'
+    }[section];
+
+    if (!base) throw new Error('Sección no soportada.');
+
+    let idParaBorrar = item.id ?? item.id_usuario ?? item.Id ?? null;
+
+    if (section === 'usuarios' && !idParaBorrar) {
+      idParaBorrar = item.cedula ?? null;
+    }
+
+    if (!idParaBorrar) {
+      throw new Error('No se encontró un identificador para eliminar.');
+    }
+
+    const resp = await fetch(`${API_BASE}${base}/${encodeURIComponent(idParaBorrar)}`, {
+      method:'DELETE',
+      credentials:'include'
+    });
+
+    let data = {};
+    try { data = await resp.json(); } catch (_) {}
+
+    if (!resp.ok) {
+      throw new Error(data.message || 'Error eliminando en el servidor.');
+    }
+
+    if (section === 'productos') {
+      await cargarProductos();
+      await cargarLotes();
+      updateTable('productos');
+      updateTable('inventario');
+    }
+
+    if (section === 'usuarios') {
+      await cargarUsuarios();
+      updateTable('usuarios');
+    }
+
+    if (section === 'proveedores') {
+      await cargarProveedores();
+      updateTable('proveedores');
+    }
+
+    if (section === 'ventas') {
+      await cargarVentas();
+    }
+
+    okMsg(section.charAt(0).toUpperCase()+section.slice(1), 'Registro eliminado.');
+  } catch(e) {
+    console.error(e);
+    errMsg(section.charAt(0).toUpperCase()+section.slice(1), e.message || 'Error eliminando');
+  }
+}
+
+  /* ===== FILTROS ===== */
+  function filterTable(section){
+    const table = document.getElementById(`tabla${section.charAt(0).toUpperCase()+section.slice(1)}`);
+    if(!table) return;
+    const tbody = table.querySelector('tbody');
+    if(tbody.querySelector('tr input, tr select')) return;
+
+    const searchValue = (document.getElementById(`search${section.charAt(0).toUpperCase()+section.slice(1)}`)?.value||'').toLowerCase();
+    tbody.innerHTML='';
+    const data = dataOf(section).filter(item =>
+      Object.values(item).some(val => (val??'').toString().toLowerCase().includes(searchValue))
+    );
+    data.forEach((item,index)=>{
+      const tr = tbody.insertRow();
+      tr.dataset.index = index;
+      if (item && item.id != null) tr.dataset.id = item.id;
+      tr.innerHTML = getRowHtml(section,item,index);
+    });
+  }
+
+  /* ===== MOVIMIENTOS INVENTARIO ===== */
+  let tipoMovimientoInventario = null;
+
+  const MOTIVOS_ENTRADA = ['Compra','Inventario inicial','Devolución de proveedor','Ajuste positivo','Traspaso recibido'];
+  const MOTIVOS_SALIDA  = ['Venta','Rotura','Merma','Ajuste negativo','Consumo interno','Robo / pérdida','Traspaso enviado'];
+
+  function invOnProductoChange(){
+    const productoId = Number(document.getElementById('invProductoSelect')?.value || 0);
+    const lotesSel   = document.getElementById('invLoteExistenteSelect');
+    const infoBox    = document.getElementById('invLoteInfoBox');
+
+    if(!lotesSel) return;
+
+    // Limpiar select de lotes
+    lotesSel.innerHTML = '<option value="">-- selecciona lote --</option>';
+
+    if(tipoMovimientoInventario === 'salida'){
+      const lotesDisp = lotesDeProducto(productoId);
+      lotesDisp.forEach(l => {
+        const opt = document.createElement('option');
+        opt.value = String(l.id);
+        opt.textContent = `${l.numero_lote} | Stock: ${l.cantidad_actual} | Vence: ${l.fecha_vencimiento || 'N/A'}`;
+        lotesSel.appendChild(opt);
+      });
+
+      // Si no hay lotes registrados, mostrar el lote del producto directamente
+      if(!lotesDisp.length){
+        const prod = (productos||[]).find(p => Number(p.id) === productoId);
+        if(prod && prod.lote){
+          const opt = document.createElement('option');
+          opt.value = 'prod_lote';
+          opt.textContent = `${prod.lote} | Stock: ${prod.cantidad} | Vence: ${prod.fechaVencimiento || 'N/A'}`;
+          lotesSel.appendChild(opt);
+        }
+      }
+    }
+
+    if(infoBox) infoBox.style.display='none';
+    invActualizarInfoLote();
+  }
+
+  function invActualizarInfoLote(){
+    const loteId  = document.getElementById('invLoteExistenteSelect')?.value;
+    const infoBox = document.getElementById('invLoteInfoBox');
+    const infoTxt = document.getElementById('invLoteInfoTexto');
+
+    if(!infoBox || !infoTxt) return;
+
+    if(!loteId || loteId === '' || tipoMovimientoInventario !== 'salida'){
+      infoBox.style.display = 'none';
+      return;
+    }
+
+    let infoStr = '';
+    if(loteId === 'prod_lote'){
+      const productoId = Number(document.getElementById('invProductoSelect')?.value||0);
+      const prod = (productos||[]).find(p => Number(p.id) === productoId);
+      if(prod) infoStr = `Lote: ${prod.lote} | Stock: ${prod.cantidad} | Vence: ${prod.fechaVencimiento||'N/A'}`;
+    } else {
+      const lote = (lotes||[]).find(l => Number(l.id) === Number(loteId));
+      if(lote) infoStr = `Lote: ${lote.numero_lote} | Stock: ${lote.cantidad_actual} | Vence: ${lote.fecha_vencimiento||'N/A'}`;
+    }
+
+    if(infoStr){
+      infoTxt.textContent = infoStr;
+      infoBox.style.display = 'block';
+    } else {
+      infoBox.style.display = 'none';
+    }
+  }
+
+  function abrirMovimientoInventario(tipo) {
+    tipoMovimientoInventario = tipo;
+
+    const titulo = document.getElementById('invMovimientoTitulo');
+    if (titulo) titulo.textContent = tipo === 'entrada' ? 'Registrar ENTRADA de inventario' : 'Registrar SALIDA de inventario';
+
+    // Mostrar / ocultar campos según tipo
+    const loteExistenteDiv = document.getElementById('invLoteExistenteDiv');
+    const loteNuevoDiv     = document.getElementById('invLoteNuevoDiv');
+    const fechaVencDiv     = document.getElementById('invFechaVencLoteDiv');
+
+    if(tipo === 'entrada'){
+      if(loteExistenteDiv) loteExistenteDiv.style.display = 'none';
+      if(loteNuevoDiv)     loteNuevoDiv.style.display     = 'block';
+      if(fechaVencDiv)     fechaVencDiv.style.display     = 'block';
+    } else {
+      if(loteExistenteDiv) loteExistenteDiv.style.display = 'block';
+      if(loteNuevoDiv)     loteNuevoDiv.style.display     = 'none';
+      if(fechaVencDiv)     fechaVencDiv.style.display     = 'none';
+    }
+
+    // Llenar select de productos
+    const sel = document.getElementById('invProductoSelect');
+    if (sel) {
+      sel.innerHTML = '';
+      (productos||[]).forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = String(p.id);
+        opt.textContent = `${p.nombre} (${p.codigo}) - Stock: ${p.cantidad}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    document.getElementById('invCantidad').value   = '';
+    document.getElementById('invMotivo').value     = '';
+    const loteNuevoInp = document.getElementById('invLoteNuevo');
+    if(loteNuevoInp) loteNuevoInp.value = '';
+    const fechaVencInp = document.getElementById('invFechaVencLote');
+    if(fechaVencInp) fechaVencInp.value = '';
+
+    // Sugerencias de motivo
+    const listaMot = document.getElementById('invMotivoLista');
+    if (listaMot) {
+      listaMot.innerHTML = '';
+      (tipo === 'entrada' ? MOTIVOS_ENTRADA : MOTIVOS_SALIDA).forEach(m => {
+        const opt = document.createElement('option'); opt.value = m; listaMot.appendChild(opt);
+      });
+    }
+
+    invOnProductoChange();
+
+    document.getElementById('invMovimientoForm').style.display = 'flex';
+  }
+
+  function cancelarMovimientoInventario() {
+    tipoMovimientoInventario = null;
+    document.getElementById('invMovimientoForm').style.display = 'none';
+  }
+
+  async function aplicarMovimientoInventario() {
+  const errBox = document.getElementById('errorInventario');
+  const okBox  = document.getElementById('successInventario');
+  if (errBox) errBox.style.display = 'none';
+  if (okBox)  okBox.style.display  = 'none';
+
+  if (!tipoMovimientoInventario) {
+    errMsg('Inventario','Primero selecciona si es ENTRADA o SALIDA.');
+    return;
+  }
+
+  const productoId = Number(document.getElementById('invProductoSelect')?.value || 0);
+  const cantidad   = Number(document.getElementById('invCantidad')?.value || 0);
+  const motivo     = (document.getElementById('invMotivo')?.value || '').trim();
+
+  if (!productoId || !Number.isInteger(cantidad) || cantidad <= 0 || !motivo) {
+    errMsg('Inventario','Selecciona producto, cantidad mayor a 0 y escribe un motivo.');
+    return;
+  }
+
+  const prod = (productos || []).find(p => Number(p.id) === productoId);
+  if (!prod) {
+    errMsg('Inventario','Producto no encontrado.');
+    return;
+  }
+
+  let stockActual = Number(prod.cantidad || 0);
+
+  let loteNumero   = null;
+  let loteFechaVenc = null;
+  let loteIdSalida  = null;
+
+  if (tipoMovimientoInventario === 'entrada') {
+    loteNumero    = (document.getElementById('invLoteNuevo')?.value || '').trim() || null;
+    loteFechaVenc = document.getElementById('invFechaVencLote')?.value || null;
+  } else {
+    const loteSelVal = document.getElementById('invLoteExistenteSelect')?.value;
+
+    if (loteSelVal && loteSelVal !== '' && loteSelVal !== 'prod_lote') {
+      loteIdSalida = Number(loteSelVal);
+      const loteObj = (lotes || []).find(l => Number(l.id) === loteIdSalida);
+      if (loteObj) {
+        loteNumero    = loteObj.numero_lote;
+        loteFechaVenc = loteObj.fecha_vencimiento;
+      }
+    } else {
+      loteNumero = prod.lote || null;
+    }
+
+    if (cantidad > stockActual) {
+      errMsg('Inventario', `No hay stock suficiente. Disponible: ${stockActual}.`);
+      return;
+    }
+  }
+
+  try {
+    const respMov = await fetch(`${API_BASE}/inventario/movimientos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        producto_id: prod.id,
+        tipo: tipoMovimientoInventario,
+        cantidad,
+        motivo,
+        lote: loteNumero,
+        fecha_vencimiento_lote: loteFechaVenc,
+        lote_id: loteIdSalida || null
+      })
+    });
+
+    let dataMov = {};
+    try { dataMov = await respMov.json(); } catch (_) {}
+
+    if (!respMov.ok) {
+      errMsg('Inventario', dataMov.message || 'Error registrando el movimiento.');
+      return;
+    }
+
+    if (tipoMovimientoInventario === 'entrada' && loteNumero) {
+      const respLote = await fetch(`${API_BASE}/lotes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          producto_id: prod.id,
+          numero_lote: loteNumero,
+          fecha_vencimiento: loteFechaVenc,
+          cantidad_inicial: cantidad,
+          cantidad_actual: cantidad
+        })
+      });
+
+      let dataLote = {};
+      try { dataLote = await respLote.json(); } catch (_) {}
+
+      if (!respLote.ok) {
+        errMsg('Inventario', dataLote.message || 'Error guardando el lote.');
+        return;
+      }
+    }
+
+    await cargarProductos();
+    await cargarLotes();
+    renderLotesPanel();
+    updateTable('inventario');
+
+    okMsg('Inventario','Movimiento registrado correctamente.');
+    cancelarMovimientoInventario();
+
+  } catch (e) {
+    console.error('Error aplicando movimiento de inventario:', e);
+    errMsg('Inventario','Error registrando el movimiento.');
+  }
+}
+  /* 🆕 ===== PANEL LOTES EN INVENTARIO ===== */
+function renderLotesPanel(){
+  const panel = document.getElementById('lotesPanelInventario');
+  const lista  = document.getElementById('lotesListaInventario');
+  if(!panel || !lista) return;
+
+  if(!lotes || !lotes.length){
+    panel.style.display = 'none';
+    return;
+  }
+
+  // ✅ Solo lotes activos (stock > 0)
+  const lotesActivos = (lotes || []).filter(l => Number(l.cantidad_actual || 0) > 0);
+
+  // Agrupar lotes activos por producto_id
+  const gruposPorId = {};
+  lotesActivos.forEach(l => {
+    const pid = Number(l.producto_id);
+    if(!gruposPorId[pid]) gruposPorId[pid] = [];
+    gruposPorId[pid].push(l);
+  });
+
+  // ✅ Filtrar: solo productos con 2 o más lotes activos
+  const productoIdsConMultiples = Object.entries(gruposPorId)
+    .filter(([_, arr]) => (arr?.length || 0) >= 2)
+    .map(([pid]) => Number(pid));
+
+  if(!productoIdsConMultiples.length){
+    panel.style.display = 'none';
+    return;
+  }
+
+  let html = '';
+
+  // Render en orden alfabético por nombre de producto (opcional, bonito)
+  const items = productoIdsConMultiples.map(pid => {
+    const prod = (productos||[]).find(p => Number(p.id) === pid);
+    return { pid, nombre: prod?.nombre || `Producto #${pid}`, prod };
+  }).sort((a,b) => a.nombre.localeCompare(b.nombre));
+
+  for(const it of items){
+    const lotesArr = gruposPorId[it.pid];
+
+    // ✅ Orden FEFO visual (vence primero)
+    lotesArr.sort((a,b) =>
+      String(a.fecha_vencimiento || '9999-12-31').localeCompare(String(b.fecha_vencimiento || '9999-12-31')) ||
+      (Number(a.id) - Number(b.id))
+    );
+
+    html += `<div style="margin-bottom:12px;">
+      <div style="font-weight:600;color:#1e3a8a;margin-bottom:6px;">📦 ${it.nombre}</div>
+      <div class="lote-info-box">`;
+
+    lotesArr.forEach(l => {
+      const estado  = estadoLote(l.fecha_vencimiento);
+      const icono   = estado === 'vencido' ? '⛔' : estado === 'proximo' ? '⚠️' : '✅';
+      const color   = estado === 'vencido' ? '#fee2e2' : estado === 'proximo' ? '#fef9c3' : '#dcfce7';
+      const colorT  = estado === 'vencido' ? '#991b1b' : estado === 'proximo' ? '#713f12' : '#166534';
+
+      html += `<div class="lote-chip" style="background:${color};border-color:${colorT};color:${colorT}">
+        <strong>${icono} ${l.numero_lote || 'Sin número'}</strong>
+        <span>Stock: <b>${l.cantidad_actual ?? '—'}</b></span>
+        <span>Vence: <b>${l.fecha_vencimiento || 'N/A'}</b></span>
+      </div>`;
+    });
+
+    html += `</div></div>`;
+  }
+
+  lista.innerHTML = html;
+  panel.style.display = 'block';
+}
+
+  /* ===== REPORTES ===== */
+  async function generarReporte() {
+  const cont = document.getElementById('reporteResultado');
+  if (!cont) return;
+
+  const desde = document.getElementById('reporteDesde')?.value || '';
+  const hasta = document.getElementById('reporteHasta')?.value || '';
+
+  const enRango = (fechaStr) => {
+    if (!fechaStr) return true;
+    const f = String(fechaStr).slice(0, 10); // YYYY-MM-DD
+    if (desde && f < desde) return false;
+    if (hasta && f > hasta) return false;
+    return true;
+  };
+
+  // Refrescamos datos
+  await Promise.allSettled([
+    cargarProductos(),
+    cargarUsuarios(),
+    cargarProveedores(),
+    cargarVentas(),
+    cargarLotes()
+  ]);
+
+  const invView = inventarioViewData();
+  const ventasFiltradas = (ventas || []).filter(v => enRango(v.fecha));
+  const totalVentas = ventasFiltradas.reduce((a, v) => a + (Number(v.total) || 0), 0);
+
+  // Movimientos + auditoría (requiere adminOverride)
+  let movInv = [];
+  let auditoria = [];
+  try {
+    const [movRes, audRes] = await Promise.all([
+      fetch(`${API_BASE}/inventario/movimientos`, { credentials: 'include' }),
+      fetch(`${API_BASE}/auditoria`,             { credentials: 'include' })
+    ]);
+    movInv    = await movRes.json().catch(() => []);
+    auditoria = await audRes.json().catch(() => []);
+  } catch (e) {
+    console.error('Error cargando datos de reporte', e);
+  }
+  movInv = (Array.isArray(movInv) ? movInv : []).filter(m => enRango(m.fecha));
+  auditoria = (Array.isArray(auditoria) ? auditoria : []).filter(a => enRango(a.fecha));
+
+  // Stock bajo
+  const lowStock = (invView || []).filter(i => Number(i.stock || 0) < 10);
+
+  // ===== LOTES para reportes =====
+  const lotesArr = Array.isArray(lotes) ? lotes : [];
+  const lotesAgotados = lotesArr.filter(l => Number(l.cantidad_actual || 0) <= 0);
+  const lotesVencidos = lotesArr.filter(l => estadoLote(l.fecha_vencimiento) === 'vencido');
+  const lotesProximos = lotesArr.filter(l => estadoLote(l.fecha_vencimiento) === 'proximo');
+
+  const nombreProducto = (productoId) => {
+    const p = (productos || []).find(x => Number(x.id) === Number(productoId));
+    return p ? `${p.nombre} (${p.codigo})` : `Producto #${productoId}`;
+  };
+
+  const resumenHtml = `
+    <div class="reporte-card">
+      <h3>Resumen general</h3>
+      <ul>
+        <li><strong>Productos:</strong> ${(productos || []).length}</li>
+        <li><strong>Usuarios:</strong> ${(usuarios || []).length}</li>
+        <li><strong>Proveedores:</strong> ${(proveedores || []).length}</li>
+        <li><strong>Items en inventario:</strong> ${(invView || []).length}</li>
+        <li><strong>Ventas en el rango:</strong> ${ventasFiltradas.length} (${formatearPrecio(totalVentas)})</li>
+        <li><strong>Lotes agotados:</strong> ${lotesAgotados.length}</li>
+        <li><strong>Lotes vencidos:</strong> ${lotesVencidos.length}</li>
+        <li><strong>Lotes próximos:</strong> ${lotesProximos.length}</li>
+      </ul>
+    </div>
+  `;
+
+  const stockBajoHtml = `
+    <div class="reporte-card" style="grid-column:1 / -1;">
+      <h3>Alertas de stock bajo</h3>
+      ${
+        lowStock.length
+          ? `<table class="reporte-tabla">
+               <thead><tr><th>Producto</th><th>Código</th><th>Stock</th><th>Vencimiento</th></tr></thead>
+               <tbody>
+                 ${lowStock.map(i => `
+                   <tr>
+                     <td>${i.producto || ''}</td>
+                     <td>${i.codigo || ''}</td>
+                     <td>${i.stock || 0}</td>
+                     <td>${i.fechaVencimiento || ''}</td>
+                   </tr>
+                 `).join('')}
+               </tbody>
+             </table>`
+          : '<p>No hay productos con stock bajo.</p>'
+      }
+    </div>
+  `;
+
+  const ventasHtml = `
+    <div class="reporte-card" style="grid-column:1 / -1;">
+      <h3>Ventas</h3>
+      ${
+        ventasFiltradas.length
+          ? `<table class="reporte-tabla">
+               <thead><tr><th>Fecha</th><th>Usuario</th><th>Producto</th><th>Cantidad</th><th>Total</th></tr></thead>
+               <tbody>
+                 ${ventasFiltradas.map(v => `
+                   <tr>
+                     <td>${v.fecha || ''}</td>
+                     <td>${v.usuario || '—'}</td>
+                     <td>${v.producto || ''}</td>
+                     <td>${v.cantidad || 0}</td>
+                     <td>${formatearPrecio(v.total)}</td>
+                   </tr>
+                 `).join('')}
+               </tbody>
+             </table>`
+          : '<p>No hay ventas en este rango.</p>'
+      }
+    </div>
+  `;
+
+  const movInvHtml = `
+    <div class="reporte-card" style="grid-column:1 / -1;">
+      <h3>Movimientos de inventario</h3>
+      ${
+        movInv.length
+          ? `<table class="reporte-tabla">
+               <thead>
+                 <tr><th>Fecha</th><th>Usuario</th><th>Producto</th><th>Lote</th><th>Vence</th><th>Tipo</th><th>Cantidad</th><th>Motivo</th></tr>
+               </thead>
+               <tbody>
+                 ${movInv.map(m => `
+                   <tr>
+                     <td>${m.fecha || ''}</td>
+                     <td>${m.usuario || '—'}</td>
+                     <td>${m.producto_nombre || ''}</td>
+                     <td>${m.lote ? `<span class="badge-lote">${m.lote}</span>` : '—'}</td>
+                     <td>${m.fecha_vencimiento_lote || '—'}</td>
+                     <td>${m.tipo || ''}</td>
+                     <td>${m.cantidad || 0}</td>
+                     <td>${(m.motivo || '').replace(/\(FEFO\)/g,'').trim()}</td>
+                   </tr>
+                 `).join('')}
+               </tbody>
+             </table>`
+          : '<p>No hay movimientos de inventario en este rango.</p>'
+      }
+    </div>
+  `;
+
+  const auditoriaHtml = `
+    <div class="reporte-card" style="grid-column:1 / -1;">
+      <h3>Auditoría de cambios</h3>
+      ${
+        auditoria.length
+          ? `<table class="reporte-tabla">
+               <thead><tr><th>Fecha</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Detalle</th></tr></thead>
+               <tbody>
+                 ${auditoria.map(a => `
+                   <tr>
+                     <td>${a.fecha || ''}</td>
+                     <td>${a.usuario || ''}</td>
+                     <td>${a.modulo || ''}</td>
+                     <td>${a.accion || ''}</td>
+                     <td>${a.descripcion || ''}</td>
+                   </tr>
+                 `).join('')}
+               </tbody>
+             </table>`
+          : '<p>No hay registros de auditoría en este rango.</p>'
+      }
+    </div>
+  `;
+
+  const lotesAgotadosHtml = `
+    <div class="reporte-card" style="grid-column:1 / -1;">
+      <h3>📦 Lotes agotados</h3>
+      ${
+        lotesAgotados.length
+          ? `<table class="reporte-tabla">
+               <thead><tr><th>Producto</th><th>Lote</th><th>Vence</th><th>Inicial</th><th>Actual</th></tr></thead>
+               <tbody>
+                 ${lotesAgotados.map(l => `
+                   <tr>
+                     <td>${nombreProducto(l.producto_id)}</td>
+                     <td>${l.numero_lote || '—'}</td>
+                     <td>${l.fecha_vencimiento || '—'}</td>
+                     <td>${l.cantidad_inicial ?? '—'}</td>
+                     <td>${l.cantidad_actual ?? '—'}</td>
+                   </tr>
+                 `).join('')}
+               </tbody>
+             </table>`
+          : '<p>No hay lotes agotados.</p>'
+      }
+    </div>
+  `;
+
+  const lotesAlertasHtml = `
+    <div class="reporte-card" style="grid-column:1 / -1;">
+      <h3>⚠️ Lotes vencidos y próximos</h3>
+      ${
+        (lotesVencidos.length || lotesProximos.length)
+          ? `<table class="reporte-tabla">
+               <thead><tr><th>Producto</th><th>Lote</th><th>Vence</th><th>Stock</th><th>Estado</th></tr></thead>
+               <tbody>
+                 ${[...lotesVencidos, ...lotesProximos].map(l => {
+                   const est = estadoLote(l.fecha_vencimiento);
+                   const badge = est === 'vencido'
+                     ? '<span class="badge-lote vencido">⛔ Vencido</span>'
+                     : '<span class="badge-lote proximo">⚠️ Próximo</span>';
+                   return `
+                     <tr>
+                       <td>${nombreProducto(l.producto_id)}</td>
+                       <td>${l.numero_lote || '—'}</td>
+                       <td>${l.fecha_vencimiento || '—'}</td>
+                       <td>${l.cantidad_actual ?? '—'}</td>
+                       <td>${badge}</td>
+                     </tr>`;
+                 }).join('')}
+               </tbody>
+             </table>`
+          : '<p>No hay lotes vencidos ni próximos.</p>'
+      }
+    </div>
+  `;
+
+  cont.innerHTML =
+    resumenHtml +
+    stockBajoHtml +
+    ventasHtml +
+    movInvHtml +
+    lotesAgotadosHtml +
+    lotesAlertasHtml+
+    auditoriaHtml; 
+}
 
 
-    </script>
+  function buildLotesTable(lotesArr){
+    return `
+      <table class="reporte-tabla" style="margin-bottom:8px;">
+        <thead><tr>
+          <th>Producto</th><th>Nº Lote</th>
+          <th>Cant. Inicial</th><th>Cant. Actual</th><th>Fecha Vencimiento</th>
+        </tr></thead>
+        <tbody>
+          ${lotesArr.map(l => {
+            const prod = (productos||[]).find(p => Number(p.id) === Number(l.producto_id));
+            return `<tr>
+              <td>${prod ? prod.nombre : `#${l.producto_id}`}</td>
+              <td><span class="badge-lote">${l.numero_lote||'—'}</span></td>
+              <td>${l.cantidad_inicial||'—'}</td>
+              <td>${l.cantidad_actual||'—'}</td>
+              <td>${l.fecha_vencimiento||'—'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function exportData(){
+    const cont = document.getElementById('reporteResultado');
+    if(!cont || !cont.innerHTML.trim()){ alert('Primero genera el reporte.'); return; }
+    const win = window.open('','_blank');
+    const styles = `<style>body{font-family:Arial,sans-serif;padding:20px;}
+      h3{margin-top:0;color:#1e3a8a} ul{margin:8px 0 16px 18px} li{margin:2px 0}
+      table{width:100%;border-collapse:collapse;margin-bottom:12px;}
+      th{background:#3b82f6;color:#fff;padding:8px;}
+      td{padding:8px;border-bottom:1px solid #eee;}
+      .badge-lote{background:#eef2ff;color:#1e3a8a;border-radius:4px;padding:2px 6px;font-size:0.8rem;}
+    </style>`;
+    win.document.write(`<html><head><title>Reporte - Inventory Bar</title>${styles}</head><body>${cont.innerHTML}</body></html>`);
+    win.document.close(); win.focus(); win.print(); win.close();
+  }
+
+  /* ===== POS (Ventas) ===== */
+  function initVentaUI(){
+    const sel = $('#ventaProducto');
+    if(!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '';
+    (productos||[]).forEach(p=>{
+      const opt = document.createElement('option');
+      opt.value = String(p.id);
+      opt.textContent = `${p.nombre} (${p.codigo})`;
+      sel.appendChild(opt);
+    });
+    if(current) sel.value = current;
+
+    const fHidden = $('#ventaFecha');
+    const fTexto  = $('#ventaFechaTexto');
+    const d = new Date();
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (fHidden) fHidden.value = iso;
+    if (fTexto) fTexto.textContent = d.toLocaleDateString('es-CO', { day:'2-digit', month:'short', year:'numeric' });
+
+    ventaOnProductoChange();
+    renderCarrito();
+  }
+
+  function getProductoSel(){
+    const id = Number($('#ventaProducto')?.value);
+    return (productos||[]).find(p=> Number(p.id)===id) || null;
+  }
+
+  function ventaOnProductoChange(){
+    const p = getProductoSel();
+    $('#ventaPrecioUnit').textContent = p ? money(p.precio) : '$0.00';
+    $('#ventaStockDisp').textContent  = p ? (p.cantidad||0) : '0';
+
+    // 🆕 Mostrar lote del producto en ventas
+    const lotePill = $('#ventaLotePill');
+    const loteTxt  = $('#ventaLoteTexto');
+    if(p && p.lote){
+      if(loteTxt) loteTxt.textContent = p.lote;
+      if(lotePill) lotePill.style.display = 'inline-block';
+    } else {
+      if(lotePill) lotePill.style.display = 'none';
+    }
+
+    ventaRecalc();
+  }
+
+  function ventaRecalc(){
+    const p = getProductoSel();
+    const subtotal = p ? Number(p.precio||0) : 0;
+    $('#ventaSubtotal').textContent = money(subtotal);
+  }
+
+  function renderCarrito(){
+    const tb = $('#cartBody'); tb.innerHTML=''; let total=0;
+    carrito.forEach((it,i)=>{
+      const line = it.precio*it.cantidad; total+=line;
+      const tr = document.createElement('tr');
+      tr.innerHTML=`
+        <td>${it.nombre}</td>
+        <td>${it.lote ? `<span class="badge-lote">${it.lote}</span>` : '—'}</td>
+        <td>
+          <div class="qty">
+            <button onclick="ventaDec(${i})">−</button>
+            <input type="number" min="1" value="${it.cantidad}" onchange="ventaSetCantidad(${i}, this.value)">
+            <button onclick="ventaInc(${i})">+</button>
+          </div>
+        </td>
+        <td>${money(it.precio)}</td>
+        <td>${money(line)}</td>
+        <td><button class="btn-danger" onclick="ventaQuitar(${i})">Quitar</button></td>`;
+      tb.appendChild(tr);
+    });
+    $('#ventaTotal').textContent = money(total);
+  }
+
+  function ventaSetCantidad(i,val){
+    const it=carrito[i]; const prod=(productos||[]).find(p=>p.id===it.id); const stock=Number(prod?.cantidad||0);
+    let n=Math.max(1, Number(val)||1); if(n>stock) n=stock; it.cantidad=n; renderCarrito();
+  }
+  function ventaInc(i){ ventaSetCantidad(i, Number(carrito[i].cantidad)+1); }
+  function ventaDec(i){ ventaSetCantidad(i, Number(carrito[i].cantidad)-1); }
+  function ventaQuitar(i){ carrito.splice(i,1); renderCarrito(); }
+
+  function ventaAgregar(){
+    const p = getProductoSel();
+    const err = $('#errorVenta'); const ok = $('#successVenta');
+    err.style.display='none'; ok.style.display='none';
+    if(!p){ err.textContent='Selecciona un producto.'; err.style.display='block'; return; }
+    const stock = Number(p.cantidad||0);
+    if(1 > stock){ err.textContent=`Stock insuficiente. Disponible: ${stock}.`; err.style.display='block'; return; }
+
+    const idx = carrito.findIndex(it => it.id === p.id);
+    if(idx >= 0){
+      const nueva = carrito[idx].cantidad + 1;
+      if(nueva > stock){ err.textContent=`No puedes exceder el stock (${stock}).`; err.style.display='block'; return; }
+      carrito[idx].cantidad = nueva;
+    } else {
+    const lf = p ? loteFEFODeProducto(p.id) : null;
+const loteCarrito = lf?.numero_lote || p.lote || null;
+
+carrito.push({
+  id:p.id,
+  nombre:p.nombre,
+  codigo:p.codigo,
+  precio:Number(p.precio||0),
+  cantidad:1,
+  lote: loteCarrito
+});
+    }
+    renderCarrito();
+    ok.textContent='Producto añadido.'; ok.style.display='block'; setTimeout(()=>ok.style.display='none',1800);
+  }
+
+  function renderTicketText(c){
+    const lines=[]; lines.push('Inventory Bar'); lines.push('Folio: '+c.folio); lines.push('Fecha: '+c.fecha); lines.push('---------------------------');
+    c.items.forEach(it=>lines.push(`${it.nombre}${it.lote?' ['+it.lote+']':''} x${it.cantidad}  ${money(it.total)}`));
+    lines.push('---------------------------'); lines.push('TOTAL: '+money(c.total)); return lines.join('\n');
+  }
+  function mostrarComprobante(c){ $('#comprobanteBody').textContent = renderTicketText(c); $('#comprobanteModal').classList.add('active'); }
+  function closeComprobante(){ $('#comprobanteModal').classList.remove('active'); }
+  function printComprobante(){ const text=$('#comprobanteBody').textContent; const w=window.open('','','width=360,height=600'); w.document.write(`<pre style="font-family:monospace;padding:12px">${text}</pre>`); w.document.close(); w.focus(); w.print(); }
+
+  async function ventaConfirmar(){
+  const err = $('#errorVenta');
+  const ok  = $('#successVenta');
+  err.style.display = 'none';
+  ok.style.display  = 'none';
+
+  const fecha = $('#ventaFecha').value;
+  if(!carrito.length){
+    err.textContent = 'Carrito vacío.';
+    err.style.display = 'block';
+    return;
+  }
+  if(!fecha){
+    err.textContent = 'Selecciona la fecha de la venta.';
+    err.style.display = 'block';
+    return;
+  }
+
+  try{
+    for(const it of carrito){
+      const prod = (productos||[]).find(p => p.id === it.id);
+      if(!prod) throw new Error(`Producto no encontrado: ${it.nombre}`);
+      if(it.cantidad > Number(prod.cantidad||0)){
+        throw new Error(`Stock insuficiente para ${prod.nombre}. Disponible: ${prod.cantidad}`);
+      }
+    }
+
+    const resumen = carrito.map(it => ({
+      nombre: it.nombre,
+      lote: it.lote || null,
+      cantidad: Number(it.cantidad) || 0,
+      precio: Number(it.precio) || 0,
+      total: (Number(it.precio)||0) * (Number(it.cantidad)||0)
+    }));
+
+    const totalTicket = resumen.reduce((a,b)=>a+b.total,0);
+    const comprobante = {
+      folio:'VB-'+Date.now(),
+      fecha,
+      items:resumen,
+      total:totalTicket
+    };
+
+    for(const it of carrito){
+      const prod = (productos||[]).find(p => p.id === it.id);
+      const totalLinea = (Number(it.precio)||0) * (Number(it.cantidad)||0);
+
+      const resp = await fetch(`${API_BASE}/sales`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        credentials:'include',
+        body: JSON.stringify({
+          producto: prod.nombre,
+          cantidad: it.cantidad,
+          total: totalLinea,
+          fecha,
+          lote: it.lote || null
+        })
+      });
+
+      let data = {};
+      try { data = await resp.json(); } catch (_) {}
+
+      if (!resp.ok) {
+        throw new Error(data.message || `Error registrando venta de ${prod.nombre}`);
+      }
+    }
+
+    carrito = [];
+    renderCarrito();
+
+    await Promise.all([cargarVentas(), cargarProductos(), cargarLotes()]);
+    updateTable('inventario');
+
+    ok.textContent = 'Venta realizada correctamente.';
+    ok.style.display = 'block';
+    setTimeout(() => ok.style.display = 'none', 2500);
+
+    mostrarComprobante(comprobante);
+  }catch(e){
+    console.error(e);
+    err.textContent = e.message || 'Error realizando la venta';
+    err.style.display = 'block';
+  }
+}
+
+  /* ===== INICIO ===== */
+window.onload = async () => {
+  await Promise.allSettled([
+    cargarProductos(),
+    cargarUsuarios(),
+    cargarProveedores(),
+    cargarVentas(),
+    cargarLotes()   // ✅ que siempre se cargue
+  ]);
+
+  // ✅ repintar después de cargar lotes
+  updateTable('productos');
+  updateTable('inventario');
+  renderLotesPanel();
+
+  showSection('productos');
+};
+  </script>
 </body>
 </html>
